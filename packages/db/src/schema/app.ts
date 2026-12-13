@@ -48,3 +48,29 @@ export const outbox = app.table('outbox', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('outbox_dedupe').on(t.dedupeKey)]);
+
+// ---------- Auth (Sign-In With Ethereum + server sessions) ----------
+
+// One row per POST /auth/nonce. A nonce is single-use and lives 5 minutes.
+export const authNonces = app.table('auth_nonces', {
+  nonce: text('nonce').primaryKey(),                 // random, alphanumeric (EIP-4361 requires >= 8 chars)
+  address: text('address').notNull(),                // lowercase 0x address the nonce was issued for
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),   // set once, atomically, by /auth/verify
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('auth_nonces_expires').on(t.expiresAt)]);
+
+// One row per login. The cookie holds a random token; only its SHA-256 is stored here,
+// so a leaked database cannot be replayed as cookies.
+export const sessions = app.table('sessions', {
+  id: text('id').primaryKey(),                       // hex sha256(cookie token)
+  address: text('address').notNull(),                // lowercase 0x address that signed in
+  chainId: integer('chain_id').notNull(),
+  csrfToken: text('csrf_token').notNull(),           // must be echoed in x-tribunal-csrf on writes
+  userAgent: text('user_agent'),
+  ip: text('ip'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('sessions_address').on(t.address)]);
