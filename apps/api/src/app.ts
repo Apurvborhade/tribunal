@@ -5,6 +5,7 @@ import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 import { env } from '@repo/config';
 import { registerErrorHandling } from './plugins/errors.js';
+import { agreementRoutes } from './routes/agreements.js';
 import { authRoutes } from './routes/auth.js';
 import { meRoutes } from './routes/me.js';
 import { offerRoutes } from './routes/offers.js';
@@ -41,6 +42,7 @@ export async function buildApp() {
   await app.register(meRoutes);
   await app.register(termsRoutes);
   await app.register(offerRoutes);
+  await app.register(agreementRoutes);
 
   return app;
 }

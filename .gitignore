@@ -56,3 +56,6 @@ packages/contracts/.env
 
 # Foundry dependencies
 packages/contracts/lib/
+
+# Ponder build cache
+apps/indexer/.ponder/

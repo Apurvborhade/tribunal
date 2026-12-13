@@ -27,3 +27,26 @@ export const ruling = onchainTable('ruling', (t) => ({
   at: t.integer().notNull(),
   tx: t.hex().notNull(),
 }));
+// One row per on-chain event about an agreement: the timeline shown in the UI.
+// id = `${txHash}:${logIndex}` so a re-processed log (reorg replay) cannot duplicate.
+export const agreementEvent = onchainTable('agreement_event', (t) => ({
+  id: t.text().primaryKey(),
+  agreementId: t.bigint().notNull(),
+  kind: t.text().notNull(),             // Created | Delivered | DisputeOpened | EvidenceCommitted | RulingRecorded | AppealFiled | Appealed | Settled
+  actor: t.hex(),                       // address that caused it, when the event says so
+  data: t.json(),                       // event-specific fields, big numbers as decimal strings
+  blockNumber: t.bigint().notNull(),
+  logIndex: t.integer().notNull(),
+  at: t.integer().notNull(),            // block timestamp, unix seconds
+  tx: t.hex().notNull(),
+}), (t) => ({ byAgreement: index().on(t.agreementId, t.blockNumber, t.logIndex) }));
+
+// EvidenceCommitted, kept separately so the API can match on-chain hashes to uploaded files.
+export const evidenceCommit = onchainTable('evidence_commit', (t) => ({
+  id: t.text().primaryKey(),            // `${txHash}:${logIndex}`
+  agreementId: t.bigint().notNull(),
+  party: t.hex().notNull(),
+  hash: t.hex().notNull(),              // sha256 of the plaintext file
+  at: t.integer().notNull(),
+  tx: t.hex().notNull(),
+}), (t) => ({ byAgreement: index().on(t.agreementId), byHash: index().on(t.hash) }));

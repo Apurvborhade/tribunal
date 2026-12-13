@@ -115,6 +115,9 @@ importers:
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
+      hono:
+        specifier: 4.13.26
+        version: 4.13.26
       ponder:
         specifier: 0.18.10
         version: 0.18.10(@opentelemetry/api@1.10.0)(@types/node@26.4.1)(@types/pg@8.23.1)(esbuild@0.28.2)(hono@4.13.26)(tsx@4.23.16)(typescript@7.0.2)(viem@2.58.13(typescript@7.0.2))(yaml@2.9.1)

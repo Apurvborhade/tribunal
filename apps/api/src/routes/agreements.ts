@@ -1,0 +1,178 @@
+import { and, asc, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import {
+  AGREEMENT_STATES, chainAgreement, chainAgreementEvent, chainEvidenceCommit, chainRuling, evidence, terms,
+} from '@repo/db';
+import { ErrorCode, HttpError } from '@repo/shared';
+import { DISPUTED_STATES, assertParty, loadAgreement, type Agreement, type Role } from '../lib/agreements.js';
+import { db } from '../lib/context.js';
+import { UIntString } from '../lib/schemas.js';
+import { requireSession } from '../lib/session.js';
+
+const State = z.enum(AGREEMENT_STATES);
+
+const AgreementSummary = z.object({
+  id: z.string(),
+  role: z.enum(['client', 'provider']),
+  client: z.string(),
+  provider: z.string(),
+  amount: z.string(),
+  deadline: z.number(),
+  termsHash: z.string(),
+  state: State,
+  stateAt: z.number(),
+  clientPct: z.number().nullable(),
+  settleReason: z.string().nullable(),
+  toClient: z.string().nullable(),
+  toProvider: z.string().nullable(),
+  createdTx: z.string(),
+});
+
+function summary(a: Agreement, role: Role) {
+  return {
+    id: a.id.toString(),
+    role,
+    client: a.client,
+    provider: a.provider,
+    amount: a.amount.toString(),
+    deadline: a.deadline,
+    termsHash: a.termsHash,
+    state: a.state,
+    stateAt: a.stateAt,
+    clientPct: a.clientPct,
+    settleReason: a.settleReason,
+    toClient: a.toClient?.toString() ?? null,
+    toProvider: a.toProvider?.toString() ?? null,
+    createdTx: a.createdTx,
+  };
+}
+
+// Cursor = the last id of the previous page, base64url so clients treat it as opaque.
+const encodeCursor = (id: bigint) => Buffer.from(id.toString()).toString('base64url');
+function decodeCursor(c: string): bigint {
+  const s = Buffer.from(c, 'base64url').toString();
+  if (!/^\d+$/.test(s)) throw new HttpError(400, ErrorCode.bad_request, 'Bad cursor');
+  return BigInt(s);
+}
+
+export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
+  // ---------------------------------------------------------------- list mine
+  app.get('/agreements', {
+    preHandler: requireSession,
+    schema: {
+      querystring: z.object({
+        role: z.enum(['client', 'provider', 'any']).default('any'),
+        state: z.string().optional()                       // comma list: ?state=Funded,Delivered
+          .transform((s) => (s ? s.split(',') : undefined))
+          .pipe(z.array(State).optional()),
+        cursor: z.string().optional(),
+        limit: z.coerce.number().int().min(1).max(100).default(20),
+      }),
+      response: { 200: z.object({ items: z.array(AgreementSummary), nextCursor: z.string().nullable() }) },
+    },
+  }, async (req) => {
+    const me = req.session!.address;
+    const { role, state, cursor, limit } = req.query;
+
+    const mine = role === 'client' ? eq(chainAgreement.client, me)
+      : role === 'provider' ? eq(chainAgreement.provider, me)
+      : or(eq(chainAgreement.client, me), eq(chainAgreement.provider, me));
+
+    // Newest first. Keyset pagination: "id < last id seen", never OFFSET,
+    // so new agreements arriving between pages do not shift or duplicate rows.
+    const rows = await db.select().from(chainAgreement)
+      .where(and(
+        mine,
+        state ? inArray(chainAgreement.state, state) : undefined,
+        cursor ? lt(chainAgreement.id, decodeCursor(cursor)) : undefined,
+      ))
+      .orderBy(desc(chainAgreement.id))
+      .limit(limit + 1);                                    // one extra row tells us if there is a next page
+
+    const page = rows.slice(0, limit);
+    return {
+      items: page.map((a) => summary(a, a.client === me ? 'client' : 'provider')),
+      nextCursor: rows.length > limit ? encodeCursor(page[page.length - 1]!.id) : null,
+    };
+  });
+
+  // ---------------------------------------------------------------- detail
+  app.get('/agreements/:id', {
+    preHandler: requireSession,
+    schema: {
+      params: z.object({ id: UIntString }),
+      response: {
+        200: AgreementSummary.extend({
+          terms: z.record(z.string(), z.unknown()).nullable(),
+          rulings: z.array(z.object({
+            round: z.number(), clientPct: z.number(), reasoningHash: z.string(), at: z.number(), tx: z.string(),
+          })),
+          evidence: z.array(z.object({
+            id: z.string(),
+            submittedBy: z.string(),
+            mine: z.boolean(),
+            kind: z.string(),
+            mime: z.string(),
+            size: z.number(),
+            sha256: z.string(),
+            status: z.string(),
+            committedTx: z.string().nullable(),
+            createdAt: z.string(),
+          })),
+          timeline: z.array(z.object({
+            kind: z.string(), actor: z.string().nullable(), data: z.unknown(), at: z.number(), tx: z.string(),
+          })),
+        }),
+      },
+    },
+  }, async (req) => {
+    const agreement = await loadAgreement(BigInt(req.params.id));
+    const role = assertParty(req.session!, agreement);
+    const me = req.session!.address;
+
+    const [termsRow, rulings, timeline, files, commits] = await Promise.all([
+      db.select({ canonical: terms.canonical }).from(terms).where(eq(terms.hash, agreement.termsHash)).limit(1),
+      db.select().from(chainRuling).where(eq(chainRuling.agreementId, agreement.id)).orderBy(asc(chainRuling.round)),
+      db.select().from(chainAgreementEvent).where(eq(chainAgreementEvent.agreementId, agreement.id))
+        .orderBy(asc(chainAgreementEvent.blockNumber), asc(chainAgreementEvent.logIndex)),
+      db.select().from(evidence)
+        .where(and(eq(evidence.agreementId, agreement.id), inArray(evidence.status, ['uploaded', 'committed'])))
+        .orderBy(asc(evidence.createdAt)),
+      db.select().from(chainEvidenceCommit).where(eq(chainEvidenceCommit.agreementId, agreement.id)),
+    ]);
+
+    // Evidence visibility:
+    //  - your own files: always
+    //  - after a dispute was ever opened: everything from both sides
+    //  - before that: the client may see the provider's delivery proof, nothing else crosses over
+    const everDisputed = DISPUTED_STATES.has(agreement.state) || timeline.some((e) => e.kind === 'DisputeOpened');
+    const visible = files.filter((f) =>
+      f.submittedBy === me || everDisputed || (role === 'client' && f.submittedBy === agreement.provider));
+
+    // A file is evidence only once its hash is on chain from the same party.
+    const onChain = new Map(commits.map((c) => [`${c.party}:${c.hash}`, c.tx]));
+
+    return {
+      ...summary(agreement, role),
+      terms: termsRow[0] ? JSON.parse(termsRow[0].canonical) : null,
+      rulings: rulings.map((r) => ({ round: r.round, clientPct: r.clientPct, reasoningHash: r.reasoningHash, at: r.at, tx: r.tx })),
+      evidence: visible.map((f) => {
+        const tx = onChain.get(`${f.submittedBy}:${f.sha256}`) ?? f.committedTx ?? null;
+        return {
+          id: f.id,
+          submittedBy: f.submittedBy,
+          mine: f.submittedBy === me,
+          kind: f.kind,
+          mime: f.mime,
+          size: f.size,
+          sha256: f.sha256,
+          status: tx ? 'committed' : f.status,
+          committedTx: tx,
+          createdAt: f.createdAt.toISOString(),
+        };
+      }),
+      timeline: timeline.map((e) => ({ kind: e.kind, actor: e.actor, data: e.data, at: e.at, tx: e.tx })),
+    };
+  });
+};

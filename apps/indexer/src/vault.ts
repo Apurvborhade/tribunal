@@ -10,6 +10,29 @@ const settleReasons = [
   "Timeout",
 ] as const;
 
+type Ctx = Parameters<Parameters<typeof ponder.on<"EscrowVault:Delivered">>[1]>[0];
+
+/** Appends a row to the agreement timeline. */
+async function logEvent(
+  { event, context }: Pick<Ctx, "event" | "context">,
+  agreementId: bigint,
+  kind: string,
+  actor: `0x${string}` | null,
+  data: Record<string, unknown> | null = null,
+) {
+  await context.db.insert(schema.agreementEvent).values({
+    id: `${event.transaction.hash}:${event.log.logIndex}`,
+    agreementId,
+    kind,
+    actor,
+    data,
+    blockNumber: event.block.number,
+    logIndex: event.log.logIndex,
+    at: Number(event.block.timestamp),
+    tx: event.transaction.hash,
+  }).onConflictDoNothing();
+}
+
 ponder.on("EscrowVault:AgreementCreated", async ({ event, context }) => {
   await context.db.insert(schema.agreement).values({
     id: event.args.id,
@@ -23,20 +46,29 @@ ponder.on("EscrowVault:AgreementCreated", async ({ event, context }) => {
     createdBlock: event.block.number,
     createdTx: event.transaction.hash,
   });
+  await logEvent({ event, context }, event.args.id, "Created", event.args.client, {
+    amount: event.args.amount.toString(),
+    deadline: Number(event.args.deadline),
+    termsHash: event.args.termsHash,
+  });
 });
 
 ponder.on("EscrowVault:Delivered", async ({ event, context }) => {
-  await context.db.update(schema.agreement, { id: event.args.id }).set({
+  // Only the provider can call markDelivered (tx.from would be a bundler for smart accounts).
+  const row = await context.db.update(schema.agreement, { id: event.args.id }).set({
     state: "Delivered",
     stateAt: Number(event.block.timestamp),
   });
+  await logEvent({ event, context }, event.args.id, "Delivered", row.provider);
 });
 
 ponder.on("EscrowVault:DisputeOpened", async ({ event, context }) => {
-  await context.db.update(schema.agreement, { id: event.args.id }).set({
+  // Only the client can call openDispute.
+  const row = await context.db.update(schema.agreement, { id: event.args.id }).set({
     state: "Disputed",
     stateAt: Number(event.block.timestamp),
   });
+  await logEvent({ event, context }, event.args.id, "DisputeOpened", row.client);
 });
 
 ponder.on("EscrowVault:RulingRecorded", async ({ event, context }) => {
@@ -55,6 +87,11 @@ ponder.on("EscrowVault:RulingRecorded", async ({ event, context }) => {
     stateAt: Number(event.block.timestamp),
     clientPct: Number(clientPct),
   });
+  await logEvent({ event, context }, id, "RulingRecorded", null, {
+    round: Number(round),
+    clientPct: Number(clientPct),
+    reasoningHash,
+  });
 });
 
 ponder.on("EscrowVault:AppealFiled", async ({ event, context }) => {
@@ -62,6 +99,8 @@ ponder.on("EscrowVault:AppealFiled", async ({ event, context }) => {
     state: "Appealed",
     stateAt: Number(event.block.timestamp),
   });
+  // Emitted by the vault when AppealCourt forwards the appeal; the appellant is on AppealCourt:Appealed.
+  await logEvent({ event, context }, event.args.id, "AppealFiled", null);
 });
 
 ponder.on("EscrowVault:Settled", async ({ event, context }) => {
@@ -89,5 +128,30 @@ ponder.on("EscrowVault:Settled", async ({ event, context }) => {
       toClient: event.args.toClient,
       toProvider: event.args.toProvider,
     };
+  });
+  await logEvent({ event, context }, event.args.id, "Settled", null, {
+    reason: settleReason,
+    toClient: event.args.toClient.toString(),
+    toProvider: event.args.toProvider.toString(),
+  });
+});
+
+ponder.on("EscrowVault:EvidenceCommitted", async ({ event, context }) => {
+  const { id, party, hash } = event.args;
+  await context.db.insert(schema.evidenceCommit).values({
+    id: `${event.transaction.hash}:${event.log.logIndex}`,
+    agreementId: id,
+    party,
+    hash,
+    at: Number(event.block.timestamp),
+    tx: event.transaction.hash,
+  }).onConflictDoNothing();
+  await logEvent({ event, context }, id, "EvidenceCommitted", party, { hash });
+});
+
+// The bond side of an appeal lives in AppealCourt; record who appealed and the bond.
+ponder.on("AppealCourt:Appealed", async ({ event, context }) => {
+  await logEvent({ event, context }, event.args.id, "Appealed", event.args.appellant, {
+    bond: event.args.bond.toString(),
   });
 });
