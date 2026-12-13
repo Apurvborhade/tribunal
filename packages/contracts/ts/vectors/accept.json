@@ -1,0 +1,31 @@
+{
+  "providerKey": "0x34ff3a5204debb0c7a27f01682971a5e7a69522c321eabbd2174f4aea7df0afa",
+  "vectors": [
+    {
+      "name": "basic base-sepolia offer",
+      "chainId": 84532,
+      "verifyingContract": "0x34a1d3fff3958843c43ad80f30b94c510645c316",
+      "client": "0x6d8717f875A5C08A5cEf601328d2581709A74F51",
+      "provider": "0xEAB8bFb5503781304C611b374e421EF9C25D9D36",
+      "amount": "100000000",
+      "deadline": "1900000000",
+      "termsHash": "0xf03d9668e5c09766bc280c52677c12f4a6f2c20dae725e9d14fcc9c031686ec5",
+      "nonce": "1",
+      "digest": "0x09153a3a4ed928eb8f44e20b3b1b379553051dc2b2f6b61364e1eaccf86926fb",
+      "signature": "0xd38a4473bc7a96bfa7f56f1dd37d89554116acd08646841fd7a634d6e0596083787f00487ffc590324fdc609e6fb701d09538d4c57f37e8248c16af7734261331b"
+    },
+    {
+      "name": "edge values (uint48 max deadline, huge nonce, mainnet chain id)",
+      "chainId": 8453,
+      "verifyingContract": "0x00000000000000000000000000000000000000aa",
+      "client": "0x6d8717f875A5C08A5cEf601328d2581709A74F51",
+      "provider": "0xEAB8bFb5503781304C611b374e421EF9C25D9D36",
+      "amount": "1",
+      "deadline": "281474976710655",
+      "termsHash": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "nonce": "57896044618658097711785492504343953926634992332820282019728792003956564832313",
+      "digest": "0xb6ba58515dada098e474f7b3a83e4799ab2ac450ab7f0852c1ecef32445ef1c8",
+      "signature": "0x19fc23b8e332451cd33fd0a7dc807f4490791df4a60556d0e131986ad299199f254c0e34d0f0e5fbdbc5aa8ab24b9184cfe1170ce96122efc5ae5952ba8508181b"
+    }
+  ]
+}

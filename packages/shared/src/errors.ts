@@ -18,6 +18,16 @@ export const ErrorCode = {
   siwe_expired: 'siwe_expired',
   nonce_invalid: 'nonce_invalid',         // unknown, used, expired, or issued for another address
   bad_signature: 'bad_signature',
+
+  // terms
+  invalid_terms: 'invalid_terms',         // not canonicalisable (floats, wrong shape...)
+  terms_too_large: 'terms_too_large',
+  terms_not_found: 'terms_not_found',
+
+  // offers
+  offer_invalid: 'offer_invalid',         // amount / deadline / client out of range
+  offer_conflict: 'offer_conflict',       // (provider, nonce) already used
+  offer_not_found: 'offer_not_found',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

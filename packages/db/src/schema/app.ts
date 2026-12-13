@@ -74,3 +74,13 @@ export const sessions = app.table('sessions', {
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('sessions_address').on(t.address)]);
+
+// ---------- Terms ----------
+
+// Content-addressed: the primary key IS keccak256(canonical). Same terms -> same row.
+export const terms = app.table('terms', {
+  hash: text('hash').primaryKey(),                   // 0x keccak256 of `canonical`, the on-chain termsHash
+  canonical: text('canonical').notNull(),            // exact canonical JSON string that was hashed
+  createdBy: text('created_by').notNull(),           // lowercase address of the first uploader
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

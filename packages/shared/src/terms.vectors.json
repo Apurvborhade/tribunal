@@ -1,0 +1,70 @@
+{
+  "vectors": [
+    {
+      "name": "keys are sorted, whitespace removed",
+      "input": {
+        "title": "Logo design",
+        "amount": "100000000",
+        "deliverables": [
+          "svg",
+          "png"
+        ]
+      },
+      "canonical": "{\"amount\":\"100000000\",\"deliverables\":[\"svg\",\"png\"],\"title\":\"Logo design\"}",
+      "hash": "0x7693419cf4d9d3be98a5fc06631416fe0f188f0156279199561813a2148d8ef9"
+    },
+    {
+      "name": "nested objects sorted at every level, arrays keep order",
+      "input": {
+        "b": {
+          "z": 1,
+          "a": [
+            3,
+            1,
+            2
+          ]
+        },
+        "a": null,
+        "c": true
+      },
+      "canonical": "{\"a\":null,\"b\":{\"a\":[3,1,2],\"z\":1},\"c\":true}",
+      "hash": "0xabd47e0c394f89b2281574f8c09cc1a319cd75127dbcc6c742aa15eb0384efa3"
+    },
+    {
+      "name": "unicode is NFC-normalised (e + combining acute == precomposed é)",
+      "input": {
+        "title": "Café"
+      },
+      "canonical": "{\"title\":\"Café\"}",
+      "hash": "0xd6cf604d0a91d96043b84d6a4af38e9da900a83d7b33d1cc47a4587f26e6710d"
+    },
+    {
+      "name": "escaping of quotes, backslash, control chars",
+      "input": {
+        "note": "line1\nline2\t\"quoted\" \\ end"
+      },
+      "canonical": "{\"note\":\"line1\\nline2\\t\\\"quoted\\\" \\\\ end\"}",
+      "hash": "0xda0e8590bbe6bba57dc53d9024c071cb5aa26440b3cc78b62976c1925c234de9"
+    },
+    {
+      "name": "upper-case keys sort before lower-case (code units)",
+      "input": {
+        "b": 1,
+        "B": 2,
+        "a": 3,
+        "A": 4
+      },
+      "canonical": "{\"A\":4,\"B\":2,\"a\":3,\"b\":1}",
+      "hash": "0xf46487d44eb360f4116f412e47dec4c7847c3e7fbdcd9cc403725579d71f3743"
+    },
+    {
+      "name": "empty containers",
+      "input": {
+        "x": {},
+        "y": []
+      },
+      "canonical": "{\"x\":{},\"y\":[]}",
+      "hash": "0x7b663ad54a492839c3ea7f6cdeff5985f4dc157afb5f959a85641ea6d7ae8791"
+    }
+  ]
+}

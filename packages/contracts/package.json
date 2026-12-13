@@ -1,0 +1,23 @@
+{
+  "name": "@repo/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./ts/index.ts"
+  },
+  "scripts": {
+    "test:ts": "tsx --test ts/*.test.ts",
+    "vectors": "tsx ts/gen-vectors.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.58.13"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.4.1",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2"
+  }
+}

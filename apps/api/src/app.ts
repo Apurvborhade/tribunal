@@ -7,6 +7,8 @@ import { env } from '@repo/config';
 import { registerErrorHandling } from './plugins/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { meRoutes } from './routes/me.js';
+import { offerRoutes } from './routes/offers.js';
+import { termsRoutes } from './routes/terms.js';
 import { CSRF_HEADER } from './lib/session.js';
 
 export async function buildApp() {
@@ -37,6 +39,8 @@ export async function buildApp() {
   app.get('/health', async () => ({ ok: true }));
   await app.register(authRoutes);
   await app.register(meRoutes);
+  await app.register(termsRoutes);
+  await app.register(offerRoutes);
 
   return app;
 }

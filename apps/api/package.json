@@ -12,11 +12,13 @@
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@repo/config": "workspace:*",
+    "@repo/contracts": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/shared": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
     "fastify": "^5.12.9",
     "fastify-type-provider-zod": "^7.0.0",
+    "ulid": "^3.0.2",
     "viem": "2.58.13",
     "zod": "4.4.3"
   },

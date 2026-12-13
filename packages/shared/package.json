@@ -3,11 +3,20 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "check-types": "tsc --noEmit" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "tsx --test src/*.test.ts"
+  },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.4.1",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "tsx": "4.23.16"
+  },
+  "dependencies": {
+    "viem": "2.58.13"
   }
 }
