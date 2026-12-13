@@ -1,5 +1,5 @@
-import { eq } from 'drizzle-orm';
-import { chainAgreement } from '@repo/db';
+import { and, eq } from 'drizzle-orm';
+import { chainAgreement, chainAgreementEvent } from '@repo/db';
 import { ErrorCode, HttpError } from '@repo/shared';
 import { db } from './context.js';
 import type { SessionInfo } from './session.js';
@@ -25,5 +25,31 @@ export function assertParty(session: SessionInfo, agreement: Agreement): Role {
   throw new HttpError(403, ErrorCode.forbidden, 'Only the client and provider can see this agreement');
 }
 
-/** Has a dispute ever been opened? After that, both sides see each other's evidence. */
-export const DISPUTED_STATES = new Set(['Disputed', 'Ruled', 'Appealed']);
+/** States in which parties may add evidence. */
+export const EVIDENCE_OPEN_STATES = new Set(['Delivered', 'Disputed', 'Appealed']);
+
+const DISPUTED_STATES = new Set(['Disputed', 'Ruled', 'Appealed']);
+
+/** Has a dispute ever been opened? (A Resolved agreement may or may not have had one.) */
+export async function everDisputed(agreement: Agreement): Promise<boolean> {
+  if (DISPUTED_STATES.has(agreement.state)) return true;
+  if (agreement.state !== 'Resolved') return false;
+  const [e] = await db.select({ id: chainAgreementEvent.id }).from(chainAgreementEvent)
+    .where(and(eq(chainAgreementEvent.agreementId, agreement.id), eq(chainAgreementEvent.kind, 'DisputeOpened')))
+    .limit(1);
+  return !!e;
+}
+
+/**
+ * THE evidence visibility rule (used by the detail view and the download route):
+ *  - your own files: always
+ *  - once a dispute has been opened: everything from both sides
+ *  - before that: the client may see the provider's files (delivery proof); nothing else crosses over
+ */
+export function canSeeEvidence(
+  viewer: { address: string; role: Role }, agreement: Agreement, submittedBy: string, disputed: boolean,
+): boolean {
+  if (submittedBy === viewer.address) return true;
+  if (disputed) return true;
+  return viewer.role === 'client' && submittedBy === agreement.provider;
+}

@@ -7,6 +7,7 @@ import { env } from '@repo/config';
 import { registerErrorHandling } from './plugins/errors.js';
 import { agreementRoutes } from './routes/agreements.js';
 import { authRoutes } from './routes/auth.js';
+import { evidenceRoutes } from './routes/evidence.js';
 import { meRoutes } from './routes/me.js';
 import { offerRoutes } from './routes/offers.js';
 import { termsRoutes } from './routes/terms.js';
@@ -32,7 +33,8 @@ export async function buildApp() {
     origin: env.WEB_ORIGIN,                 // only our frontend may call with cookies
     credentials: true,
     allowedHeaders: ['content-type', CSRF_HEADER, 'x-request-id'],
-    exposedHeaders: ['x-request-id'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT'],
+    exposedHeaders: ['x-request-id', 'x-evidence-sha256', 'content-disposition'],
   });
 
   registerErrorHandling(app);
@@ -43,6 +45,7 @@ export async function buildApp() {
   await app.register(termsRoutes);
   await app.register(offerRoutes);
   await app.register(agreementRoutes);
+  await app.register(evidenceRoutes);
 
   return app;
 }

@@ -5,7 +5,7 @@ import {
   AGREEMENT_STATES, chainAgreement, chainAgreementEvent, chainEvidenceCommit, chainRuling, evidence, terms,
 } from '@repo/db';
 import { ErrorCode, HttpError } from '@repo/shared';
-import { DISPUTED_STATES, assertParty, loadAgreement, type Agreement, type Role } from '../lib/agreements.js';
+import { assertParty, canSeeEvidence, everDisputed, loadAgreement, type Agreement, type Role } from '../lib/agreements.js';
 import { db } from '../lib/context.js';
 import { UIntString } from '../lib/schemas.js';
 import { requireSession } from '../lib/session.js';
@@ -110,6 +110,7 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
           })),
           evidence: z.array(z.object({
             id: z.string(),
+            filename: z.string(),
             submittedBy: z.string(),
             mine: z.boolean(),
             kind: z.string(),
@@ -118,6 +119,7 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
             sha256: z.string(),
             status: z.string(),
             committedTx: z.string().nullable(),
+            stale: z.boolean(),           // uploaded > 24h ago and never committed on chain: judges ignore it
             createdAt: z.string(),
           })),
           timeline: z.array(z.object({
@@ -142,13 +144,9 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
       db.select().from(chainEvidenceCommit).where(eq(chainEvidenceCommit.agreementId, agreement.id)),
     ]);
 
-    // Evidence visibility:
-    //  - your own files: always
-    //  - after a dispute was ever opened: everything from both sides
-    //  - before that: the client may see the provider's delivery proof, nothing else crosses over
-    const everDisputed = DISPUTED_STATES.has(agreement.state) || timeline.some((e) => e.kind === 'DisputeOpened');
-    const visible = files.filter((f) =>
-      f.submittedBy === me || everDisputed || (role === 'client' && f.submittedBy === agreement.provider));
+    const disputed = await everDisputed(agreement);
+    const visible = files.filter((f) => canSeeEvidence({ address: me, role }, agreement, f.submittedBy, disputed));
+    const staleBefore = Date.now() - 24 * 60 * 60 * 1000;
 
     // A file is evidence only once its hash is on chain from the same party.
     const onChain = new Map(commits.map((c) => [`${c.party}:${c.hash}`, c.tx]));
@@ -161,14 +159,16 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
         const tx = onChain.get(`${f.submittedBy}:${f.sha256}`) ?? f.committedTx ?? null;
         return {
           id: f.id,
+          filename: f.filename,
           submittedBy: f.submittedBy,
           mine: f.submittedBy === me,
           kind: f.kind,
           mime: f.mime,
           size: f.size,
-          sha256: f.sha256,
+          sha256: f.sha256!,
           status: tx ? 'committed' : f.status,
           committedTx: tx,
+          stale: !tx && !!f.uploadedAt && f.uploadedAt.getTime() < staleBefore,
           createdAt: f.createdAt.toISOString(),
         };
       }),

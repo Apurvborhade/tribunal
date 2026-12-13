@@ -21,6 +21,30 @@ export function client(label: string) {
     console.log(`[${label}]`, method, path, '->', res.status, text.slice(0, 140));
     return { status: res.status, json: text ? JSON.parse(text) : null };
   }
+  /** Raw bytes upload (evidence PUT). */
+  async function put(path: string, bytes: Buffer, opts: { csrf?: boolean; contentType?: string } = {}) {
+    const headers: Record<string, string> = { 'content-type': opts.contentType ?? 'application/octet-stream' };
+    if (cookie) headers.cookie = cookie;
+    if (csrf && opts.csrf !== false) headers['x-tribunal-csrf'] = csrf;
+    const res = await fetch(API + path, { method: 'PUT', headers, body: new Uint8Array(bytes) });
+    const text = await res.text();
+    console.log(`[${label}]`, 'PUT', path, `(${bytes.length}b) ->`, res.status, text.slice(0, 140));
+    return { status: res.status, json: text ? JSON.parse(text) : null };
+  }
+  /** Raw download. */
+  async function download(path: string) {
+    const res = await fetch(API + path, { headers: cookie ? { cookie } : {} });
+    const body = Buffer.from(await res.arrayBuffer());
+    console.log(`[${label}]`, 'GET', path, '->', res.status, `${body.length}b`);
+    return { status: res.status, body, headers: res.headers };
+  }
+  /** Slot + PUT in one go. */
+  async function upload(agreementId: bigint | string, mime: string, bytes: Buffer, filename = 'f', declared = bytes.length) {
+    const slot = await call('POST', `/agreements/${agreementId}/evidence`, { kind: 'file', mime, size: declared, filename });
+    if (slot.status !== 201) return { slot, put: null };
+    return { slot, put: await put(slot.json.upload.url, bytes) };
+  }
+
   async function login(account: PrivateKeyAccount) {
     const { json: n } = await call('POST', '/auth/nonce', { address: account.address });
     const message = createSiweMessage({
@@ -30,7 +54,7 @@ export function client(label: string) {
     const v = await call('POST', '/auth/verify', { message, signature: await account.signMessage({ message }) });
     csrf = v.json.csrfToken;
   }
-  return { call, login, anon: () => client(label + '/anon') };
+  return { call, put, download, upload, login, anon: () => client(label + '/anon') };
 }
 
 export const expect = (cond: unknown, what: string) => {

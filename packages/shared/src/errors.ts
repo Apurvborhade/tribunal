@@ -28,6 +28,15 @@ export const ErrorCode = {
   offer_invalid: 'offer_invalid',         // amount / deadline / client out of range
   offer_conflict: 'offer_conflict',       // (provider, nonce) already used
   offer_not_found: 'offer_not_found',
+
+  // evidence
+  evidence_not_found: 'evidence_not_found',
+  evidence_window_closed: 'evidence_window_closed',   // agreement not in Delivered / Disputed / Appealed
+  evidence_quota_exceeded: 'evidence_quota_exceeded', // per-party total for this agreement
+  evidence_rejected: 'evidence_rejected',             // wrong type, bad content, size mismatch
+  evidence_not_pending: 'evidence_not_pending',       // already uploaded / uploading / rejected
+  upload_expired: 'upload_expired',
+  hash_mismatch: 'hash_mismatch',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

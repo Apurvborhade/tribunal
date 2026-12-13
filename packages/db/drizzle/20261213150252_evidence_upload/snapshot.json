@@ -1,0 +1,554 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c8dd76f5-b726-4064-87db-2e23c0602805",
+  "prevIds": [
+    "2a5f0c4d-b6c9-4bf9-911f-1222efce8d9c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "audit_log"
+      ],
+      "writes": [
+        "s|tbl|app.audit_log",
+        "n|tbl|app.audit_log",
+        "e|tbl|app.audit_log",
+        "n|rel|app.audit_log",
+        "n|type|app.audit_log",
+        "n|rel|app.audit_log_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "filename"
+      ],
+      "writes": [
+        "s|col|app.evidence.filename",
+        "n|col|app.evidence.filename",
+        "e|col|app.evidence.filename"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "iv"
+      ],
+      "writes": [
+        "s|col|app.evidence.iv",
+        "n|col|app.evidence.iv",
+        "e|col|app.evidence.iv"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "tag"
+      ],
+      "writes": [
+        "s|col|app.evidence.tag",
+        "n|col|app.evidence.tag",
+        "e|col|app.evidence.tag"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "uploaded_at"
+      ],
+      "writes": [
+        "s|col|app.evidence.uploaded_at",
+        "n|col|app.evidence.uploaded_at",
+        "e|col|app.evidence.uploaded_at"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "reject_reason"
+      ],
+      "writes": [
+        "s|col|app.evidence.reject_reason",
+        "n|col|app.evidence.reject_reason",
+        "e|col|app.evidence.reject_reason"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "upload_expires_at"
+      ],
+      "writes": [
+        "s|col|app.evidence.upload_expires_at",
+        "n|col|app.evidence.upload_expires_at",
+        "e|col|app.evidence.upload_expires_at"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "sha256"
+      ],
+      "writes": [
+        "s|colprop|app.evidence.sha256.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app",
+        "n|col|app.evidence.sha256"
+      ],
+      "sqlHash": "3ef9b73fcd696720"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "evidence",
+        "wrapped_key"
+      ],
+      "writes": [
+        "s|colprop|app.evidence.wrapped_key.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app",
+        "n|col|app.evidence.wrapped_key"
+      ],
+      "sqlHash": "f253d6aab5ae7fac"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "audit_log",
+        "audit_agreement"
+      ],
+      "writes": [
+        "s|idx|app.audit_agreement",
+        "n|idx|app.audit_agreement",
+        "e|idx|app.audit_agreement",
+        "n|rel|app.audit_agreement"
+      ],
+      "reads": [
+        "n|tbl|app.audit_log",
+        "n|sch|app",
+        "n|col|app.audit_log.agreement_id",
+        "n|col|app.audit_log.at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "evidence",
+        "evidence_agreement_party"
+      ],
+      "writes": [
+        "s|idx|app.evidence_agreement_party",
+        "n|idx|app.evidence_agreement_party",
+        "e|idx|app.evidence_agreement_party",
+        "n|rel|app.evidence_agreement_party"
+      ],
+      "reads": [
+        "n|tbl|app.evidence",
+        "n|sch|app",
+        "n|col|app.evidence.agreement_id",
+        "n|col|app.evidence.submitted_by"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "audit_log",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "actor",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "agreement_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "evidence_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "ip",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "request_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "details",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "evidence",
+        "name": "filename",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "evidence",
+        "name": "iv",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "evidence",
+        "name": "tag",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "evidence",
+        "name": "uploaded_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "evidence",
+        "name": "reject_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "evidence",
+        "name": "upload_expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "audit_agreement",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agreement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "evidence",
+        "name": "evidence_agreement_party",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agreement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "submitted_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "audit_log",
+        "name": "audit_log_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"evidence\",\"sha256\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"evidence\",\"wrapped_key\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

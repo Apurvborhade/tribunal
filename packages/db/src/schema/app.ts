@@ -21,19 +21,42 @@ export const offers = app.table('offers', {
 ]);
 
 export const evidence = app.table('evidence', {
-  id: text('id').primaryKey(),
+  id: text('id').primaryKey(),                       // ulid
   agreementId: bigint('agreement_id', { mode: 'bigint' }).notNull(),
-  submittedBy: text('submitted_by').notNull(),
+  submittedBy: text('submitted_by').notNull(),       // lowercase address
   kind: text('kind', { enum: ['file', 'statement'] }).notNull(),
-  r2Key: text('r2_key').notNull(),
-  sha256: text('sha256').notNull(),                  // hex of the PLAINTEXT, what goes on chain
-  size: integer('size').notNull(),
-  mime: text('mime').notNull(),
-  wrappedKey: text('wrapped_key').notNull(),         // data key encrypted by the master key
-  status: text('status', { enum: ['pending', 'uploaded', 'committed', 'rejected'] }).notNull().default('pending'),
+  filename: text('filename').notNull(),              // display only, sanitised
+  mime: text('mime').notNull(),                      // declared AND verified against magic bytes
+  size: integer('size').notNull(),                   // declared size; upload must match exactly
+  r2Key: text('r2_key').notNull(),                   // evidence/<agreementId>/<evidenceId>
+  // Set when the bytes arrive (status -> uploaded):
+  sha256: text('sha256'),                            // 0x hex of the PLAINTEXT, what goes on chain
+  wrappedKey: text('wrapped_key'),                   // data key encrypted by the master key
+  iv: text('iv'),                                    // base64, 12-byte GCM nonce
+  tag: text('tag'),                                  // base64, 16-byte GCM auth tag
+  uploadedAt: timestamp('uploaded_at', { withTimezone: true }),
+  status: text('status', { enum: ['pending', 'uploading', 'uploaded', 'committed', 'rejected'] }).notNull().default('pending'),
+  rejectReason: text('reject_reason'),
   committedTx: text('committed_tx'),
+  uploadExpiresAt: timestamp('upload_expires_at', { withTimezone: true }).notNull(), // pending rows die after this
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('evidence_agreement').on(t.agreementId)]);
+}, (t) => [
+  index('evidence_agreement').on(t.agreementId),
+  index('evidence_agreement_party').on(t.agreementId, t.submittedBy),
+]);
+
+// Append-only record of sensitive actions (evidence uploads and every download).
+export const auditLog = app.table('audit_log', {
+  id: text('id').primaryKey(),                       // ulid (time-ordered)
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  actor: text('actor').notNull(),                    // lowercase address (or 'system:<worker>')
+  action: text('action').notNull(),                  // evidence.upload | evidence.download | ...
+  agreementId: bigint('agreement_id', { mode: 'bigint' }),
+  evidenceId: text('evidence_id'),
+  ip: text('ip'),
+  requestId: text('request_id'),
+  details: jsonb('details'),
+}, (t) => [index('audit_agreement').on(t.agreementId, t.at)]);
 
 export const outbox = app.table('outbox', {
   id: text('id').primaryKey(),

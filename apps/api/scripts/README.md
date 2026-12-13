@@ -1,0 +1,61 @@
+# API test scripts
+
+| Script | Needs | What it checks |
+|---|---|---|
+| `smoke-auth.ts` | API | SIWE login, replay, CSRF, logout |
+| `smoke-offers.ts` | API | terms hashing, offer signature checks |
+| `e2e-agreements.ts` | full local stack | list/detail, `assertParty`, evidence visibility |
+| `e2e-evidence.ts` | full local stack | upload, encryption at rest, type checks, quota, download, audit, tamper detection |
+
+Unit tests: `cd packages/shared && npx tsx --test src/*.test.ts`, `cd packages/contracts && forge test && npx tsx --test ts/*.test.ts`.
+
+## Full local stack (Anvil + contracts + Ponder + API)
+
+Anvil runs with Base Sepolia's chain id so no config changes are needed. Run each block in its own terminal.
+
+```bash
+# 1. chain
+anvil --chain-id 84532
+```
+
+```bash
+# 2. contracts (anvil account 0 deploys; its key is public and only valid locally)
+cd packages/contracts
+PK=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+USDC=$(forge create test/mocks/MockUSDC.sol:MockUSDC --rpc-url http://localhost:8545 --private-key $PK --broadcast | awk '/Deployed to/{print $3}')
+USDC=$USDC OWNER=$(cast wallet address $PK) TREASURY=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 VERDICT_SIGNER=$(cast wallet address $PK) \
+  forge script script/Deploy.s.sol --rpc-url http://localhost:8545 --private-key $PK --broadcast
+rm broadcast/Deploy.s.sol/84532/run-*.json   # local deploy: do not commit, it looks like a Base Sepolia deploy
+echo "USDC=$USDC"
+```
+On a fresh Anvil the addresses are always: executor `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512`,
+court `0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0`, vault `0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9`, USDC `0x5FbDB2315678afecb367f032d93F642f64180aa3`.
+
+```bash
+# 3. indexer
+cd apps/indexer
+export $(grep ^DATABASE_URL ../../.env | xargs)
+RPC_URL=http://localhost:8545 START_BLOCK=0 \
+ESCROW_VAULT_ADDRESS=0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9 \
+VERDICT_EXECUTOR_ADDRESS=0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 \
+APPEAL_COURT_ADDRESS=0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0 \
+  npx ponder dev --schema chain
+```
+
+```bash
+# 4. API (small quota so e2e-evidence can hit it)
+cd apps/api
+RPC_URL=http://localhost:8545 ESCROW_VAULT_ADDRESS=0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9 EVIDENCE_MAX_PARTY_BYTES=300000 \
+  npx tsx --env-file=../../.env src/server.ts
+```
+
+```bash
+# 5. tests
+cd apps/api
+export $(grep ^DATABASE_URL ../../.env | xargs)
+export RPC_URL=http://localhost:8545 ESCROW_VAULT_ADDRESS=0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9 USDC_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3
+npx tsx scripts/e2e-agreements.ts && npx tsx scripts/e2e-evidence.ts
+```
+
+Afterwards, drop the local chain data before indexing a real network:
+`docker exec drizzle-postgres psql -U postgres -c 'DROP SCHEMA chain CASCADE'`.
