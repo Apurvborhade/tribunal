@@ -11,7 +11,8 @@ if (!chain) throw new Error(`Unsupported CHAIN_ID ${env.CHAIN_ID}`);
 
 const { db, pool } = createDb(env.DATABASE_URL);
 const client = createPublicClient({ chain, transport: http(env.RPC_URL) });
-const deps = { db, client, vault: env.ESCROW_VAULT_ADDRESS as Address, batch: env.FEED_BATCH, confirmations: env.FEED_CONFIRMATIONS };
+const deps = { db, client, vault: env.ESCROW_VAULT_ADDRESS as Address, batch: env.FEED_BATCH, confirmations: env.FEED_CONFIRMATIONS,
+  evidenceWindowMs: env.EVIDENCE_WINDOW_HOURS * 3_600_000 };
 
 let running = true;
 let wake: (() => void) | undefined;

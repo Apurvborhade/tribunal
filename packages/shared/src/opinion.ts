@@ -17,7 +17,11 @@ export const Opinion = z.looseObject({            // loose: later fields are kep
   termsHash: Hex32,
   summary: z.string().min(1).max(2000),           // a paragraph both parties can read first
   reasoning: z.string().min(1),                   // the full written reasoning
-  findings: z.array(z.object({ issue: z.string().min(1), finding: z.string().min(1) })).default([]),
+  findings: z.array(z.object({
+    issue: z.string().min(1),
+    finding: z.string().min(1),
+    evidence: z.array(z.string()).optional(),     // evidence ids the finding relies on
+  })).default([]),
   // Exactly which committed files were read. A file not on chain is not evidence.
   evidenceConsidered: z.array(z.object({ evidenceId: z.string(), sha256: Hex32, submittedBy: Addr })),
   issuedAt: z.string().datetime(),

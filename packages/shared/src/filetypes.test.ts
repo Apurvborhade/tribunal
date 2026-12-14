@@ -1,21 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crc32 } from 'node:zlib';
+import { crc32, deflateRawSync } from 'node:zlib';
 import { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { FileTypeError, TextValidator, checkMagic, inspectZip } from './filetypes.js';
+import { FileTypeError, TextValidator, checkMagic, extractZip, inspectZip } from './filetypes.js';
 
-/** Minimal "stored" (uncompressed) zip writer, enough to build test archives. */
-function makeZip(files: { name: string; data: Buffer; declaredSize?: number; flags?: number }[]): Buffer {
+/** Minimal zip writer ("stored", or "deflate" with `deflate: true`), enough to build test archives. */
+function makeZip(files: { name: string; data: Buffer; declaredSize?: number; flags?: number; deflate?: boolean; crc?: number }[]): Buffer {
   const locals: Buffer[] = []; const central: Buffer[] = []; let offset = 0;
   for (const f of files) {
-    const name = Buffer.from(f.name); const crc = crc32(f.data); const size = f.declaredSize ?? f.data.length;
+    const name = Buffer.from(f.name); const crc = f.crc ?? crc32(f.data); const size = f.declaredSize ?? f.data.length;
+    const body = f.deflate ? deflateRawSync(f.data) : f.data; const method = f.deflate ? 8 : 0;
     const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(f.flags ?? 0, 6);
-    lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(f.data.length, 18); lh.writeUInt32LE(size, 22); lh.writeUInt16LE(name.length, 26);
+    lh.writeUInt16LE(method, 8); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(body.length, 18); lh.writeUInt32LE(size, 22); lh.writeUInt16LE(name.length, 26);
     const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6);
-    ch.writeUInt16LE(f.flags ?? 0, 8); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(f.data.length, 20); ch.writeUInt32LE(size, 24);
+    ch.writeUInt16LE(f.flags ?? 0, 8); ch.writeUInt16LE(method, 10); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(body.length, 20); ch.writeUInt32LE(size, 24);
     ch.writeUInt16LE(name.length, 28); ch.writeUInt32LE(offset, 42);
-    locals.push(lh, name, f.data); central.push(ch, name); offset += 30 + name.length + f.data.length;
+    locals.push(lh, name, body); central.push(ch, name); offset += 30 + name.length + body.length;
   }
   const cd = Buffer.concat(central);
   const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
@@ -62,4 +63,24 @@ test('zip: executables, nested zips, encryption, bombs, too many entries rejecte
   ];
   for (const files of bad) assert.throws(() => inspectZip(makeZip(files)), FileTypeError, JSON.stringify(files[0]?.name));
   assert.throws(() => inspectZip(Buffer.from('PK\x03\x04 not really a zip')), FileTypeError);
+});
+
+test('extractZip: stored and deflated entries come back byte for byte; folders and dotfiles skipped', () => {
+  const big = Buffer.from('invoice line\n'.repeat(5000));
+  const entries = extractZip(makeZip([
+    { name: 'docs/', data: Buffer.alloc(0) },
+    { name: 'docs/notes.txt', data: Buffer.from('hello') },
+    { name: 'docs/log.csv', data: big, deflate: true },
+    { name: 'docs/.DS_Store', data: Buffer.from('junk') },
+  ]));
+  assert.deepEqual(entries.map((e) => e.name), ['docs/notes.txt', 'docs/log.csv']);
+  assert.equal(entries[0]!.data.toString(), 'hello');
+  assert.ok(entries[1]!.data.equals(big));
+});
+
+test('extractZip: lies about size or content are rejected', () => {
+  const data = Buffer.from('a'.repeat(1000));
+  assert.throws(() => extractZip(makeZip([{ name: 'a.txt', data, crc: 12345 }])), /CRC mismatch/);
+  assert.throws(() => extractZip(makeZip([{ name: 'a.txt', data, deflate: true, declaredSize: 10 }])), /declared size|size mismatch/);
+  assert.throws(() => extractZip(makeZip([{ name: 'run.exe', data }])), FileTypeError, 'inspectZip rules still apply');
 });

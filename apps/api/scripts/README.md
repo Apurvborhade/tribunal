@@ -11,6 +11,8 @@ drizzle-kit all read that one file). Then from the root: `pnpm db:migrate`, `pnp
 | `e2e-agreements.ts` | full local stack | list/detail, `assertParty`, evidence visibility |
 | `e2e-evidence.ts` | full local stack | upload, encryption at rest, type checks, quota, download, audit, tamper detection |
 | `e2e-feed.ts` | full local stack + worker | offers become funded, evidence becomes committed, confirmations, identical offers |
+| `e2e-cases.ts` | **fresh** local stack + worker | dispute/appeal open cases, rulings close them, timeout makes them obsolete, foreign rulings alert. Warps chain time 14 days: run it alone, last. |
+| `apps/judge/scripts/e2e-case.ts` | full local stack + worker; run from `apps/judge` with the API's `BLOB_DIR` and `EVIDENCE_MASTER_KEY` | case builder: only committed, on-time, intact evidence; zip contents; manifest hash stable; appeal gets the round-1 opinion |
 | `e2e-opinions.ts` | full local stack | real ruling via VerdictExecutor; opinion served only if it hashes to the on-chain reasoningHash |
 
 OpenAPI: after changing any route run `npx tsx scripts/export-openapi.ts` and commit `apps/api/openapi.json`

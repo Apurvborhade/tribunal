@@ -1,12 +1,13 @@
-// Store and read evidence files. Routes call these; Phase 3 judge workers will call readEvidence too.
+// Store and read evidence files for the API routes. Decryption itself lives in @repo/storage (shared with the judge).
 import { PassThrough, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Transform } from 'node:stream';
 import { evidence } from '@repo/db';
 import {
   Collector, FileTypeError, HashingMeter, SizeLimitError, TEXT_MIME, TextValidator, checkMagic, createEncryptor,
-  decryptBuffer, evidenceAad, inspectZip, newDataKey, sha256Hex, type EvidenceMime,
+  evidenceAad, inspectZip, newDataKey, type EvidenceMime,
 } from '@repo/shared';
+import { readEncryptedFile } from '@repo/storage';
 import { blobStore, keyWrapper } from './context.js';
 
 type EvidenceRow = typeof evidence.$inferSelect;
@@ -65,13 +66,7 @@ export async function storeEvidence(row: EvidenceRow, body: Readable): Promise<S
 
 /** Fetch, unwrap, decrypt, and re-check the hash. Throws if anything was tampered with. */
 export async function readEvidence(row: EvidenceRow): Promise<Buffer> {
-  if (!row.wrappedKey || !row.iv || !row.tag || !row.sha256) throw new Error(`evidence ${row.id} has no stored file`);
-  const ciphertext = await blobStore.get(row.r2Key);
-  const key = await keyWrapper.unwrap(row.wrappedKey, row.id);
-  const plain = decryptBuffer(ciphertext, key, Buffer.from(row.iv, 'base64'), Buffer.from(row.tag, 'base64'),
-    evidenceAad(row.agreementId, row.id));
-  if (sha256Hex(plain) !== row.sha256) throw new Error(`evidence ${row.id}: hash mismatch after decrypt`);
-  return plain;
+  return readEncryptedFile(row, blobStore, keyWrapper);
 }
 
 /** "../../evil\u0000.pdf" -> "evil.pdf". Display only; never used as a path. */

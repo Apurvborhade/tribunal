@@ -21,6 +21,9 @@ export const CASE_TRANSITIONS: Record<CaseStatus, readonly CaseStatus[]> = {
   obsolete: [],
 };
 
+/** Statuses a case can still leave. */
+export const OPEN_CASE_STATUSES = (Object.keys(CASE_TRANSITIONS) as CaseStatus[]).filter((s) => CASE_TRANSITIONS[s].length > 0);
+
 export class CaseTransitionError extends Error {}
 
 export interface OpenCaseInput {

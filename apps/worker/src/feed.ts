@@ -1,13 +1,16 @@
 // Change feed: turns indexed chain events into app-state updates.
 //
-//   chain.agreement_event (written by Ponder)  ──►  this consumer  ──►  app.offers / app.evidence
+//   chain.agreement_event (written by Ponder)  ──►  this consumer  ──►  app.offers / app.evidence / app.cases
 //
 // One transaction per batch: take an advisory lock, read events after the saved cursor
 // (only those FEED_CONFIRMATIONS blocks deep), apply them, move the cursor. A crash mid-batch
 // rolls everything back and the batch is redone; every handler is idempotent anyway.
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { parseAbi, type Address, type PublicClient } from 'viem';
-import { chainAgreement, chainAgreementEvent, evidence, feedCursor, offers, type Db } from '@repo/db';
+import {
+  OPEN_CASE_STATUSES, cases, chainAgreement, chainAgreementEvent, evidence, feedCursor, offers, openCase, transitionCase,
+  type Db,
+} from '@repo/db';
 import { log } from './log.js';
 
 export const CURSOR = 'app-state';
@@ -23,6 +26,7 @@ export interface FeedDeps {
   vault: Address;
   batch: number;
   confirmations: number;
+  evidenceWindowMs: number;
 }
 
 /** Processes one batch. Returns how many events were applied (0 = caught up, or another worker holds the lock). */
@@ -52,6 +56,10 @@ export async function processBatch(d: FeedDeps): Promise<number> {
     for (const e of events) {
       if (e.kind === 'Created') await onCreated(tx, d, e);
       else if (e.kind === 'EvidenceCommitted') await onEvidenceCommitted(tx, e);
+      else if (e.kind === 'DisputeOpened') await onCaseOpened(tx, d, e, 1);
+      else if (e.kind === 'AppealFiled') await onCaseOpened(tx, d, e, 2);
+      else if (e.kind === 'RulingRecorded') await onRulingRecorded(tx, e);
+      else if (e.kind === 'Settled') await onSettled(tx, e);
     }
 
     const last = events[events.length - 1]!;
@@ -131,5 +139,60 @@ async function onEvidenceCommitted(tx: Tx, e: Event) {
     log.warn('evidence commit with no matching upload', { agreementId: e.agreementId, party: e.actor, hash });
   } else {
     log.info('evidence committed', { agreementId: e.agreementId, evidenceIds: updated.map((u) => u.id) });
+  }
+}
+
+// ---------------------------------------------------------------- arbitration cases
+
+/** DisputeOpened -> round-1 case, AppealFiled -> round-2 case. The evidence window starts at block time. */
+async function onCaseOpened(tx: Tx, d: FeedDeps, e: Event, round: 1 | 2) {
+  const created = await openCase(tx, {
+    agreementId: e.agreementId, round, openedAt: new Date(e.at * 1000), openedTx: e.tx, evidenceWindowMs: d.evidenceWindowMs,
+  });
+  if (created) log.info('case opened', { agreementId: e.agreementId, round });
+}
+
+/**
+ * RulingRecorded -> the case is `ruled`. The chain is the truth, so this applies from any open status.
+ * A ruling we did not issue, or one that differs from our stored opinion, means the signer key was used
+ * by someone else: that is logged as an error for an operator (revokeSigner), not silently accepted.
+ */
+async function onRulingRecorded(tx: Tx, e: Event) {
+  const data = e.data as { round?: number; clientPct?: number; reasoningHash?: string } | null;
+  const round = Number(data?.round);
+  if (round !== 1 && round !== 2) { log.warn('RulingRecorded without a valid round', { agreementId: e.agreementId }); return; }
+  const chainHash = data?.reasoningHash?.toLowerCase();
+
+  const [before] = await tx.select().from(cases)
+    .where(and(eq(cases.agreementId, e.agreementId), eq(cases.round, round))).limit(1);
+  if (!before) {
+    log.error('ruling for a case we never opened', { agreementId: e.agreementId, round, tx: e.tx });
+    return;
+  }
+  if (before.status === 'ruled') return;                                  // replay
+  if (!before.reasoningHash || before.reasoningHash !== chainHash || before.clientPct !== data?.clientPct) {
+    log.error('ruling does not match our opinion', {
+      agreementId: e.agreementId, round, status: before.status,
+      ours: { clientPct: before.clientPct, reasoningHash: before.reasoningHash },
+      chain: { clientPct: data?.clientPct, reasoningHash: chainHash }, tx: e.tx,
+    });
+  }
+  const ruled = await transitionCase(tx, e.agreementId, round, OPEN_CASE_STATUSES, 'ruled', {
+    rulingTx: e.tx, ruledAt: new Date(e.at * 1000), leaseOwner: null, leaseUntil: null,
+  });
+  if (ruled) log.info('case ruled', { agreementId: e.agreementId, round, clientPct: data?.clientPct });
+  else log.warn('ruling for a closed case', { agreementId: e.agreementId, round, status: before.status });
+}
+
+/** Settled -> any case still open for this agreement will never be ruled (e.g. timeout split): `obsolete`. */
+async function onSettled(tx: Tx, e: Event) {
+  const open = await tx.select({ round: cases.round, status: cases.status }).from(cases)
+    .where(and(eq(cases.agreementId, e.agreementId), inArray(cases.status, OPEN_CASE_STATUSES)));
+  for (const c of open) {
+    await transitionCase(tx, e.agreementId, c.round, c.status, 'obsolete', {
+      lastError: `settled on chain (${(e.data as { reason?: string } | null)?.reason ?? 'unknown'}) before a ruling`,
+      leaseOwner: null, leaseUntil: null,
+    });
+    log.warn('case obsolete', { agreementId: e.agreementId, round: c.round, was: c.status, reason: (e.data as { reason?: string } | null)?.reason });
   }
 }

@@ -2,9 +2,12 @@
   "name": "@repo/config",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./worker": "./src/worker.ts"
+    "./worker": "./src/worker.ts",
+    "./storage": "./src/storage.ts",
+    "./judge": "./src/judge.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit"

@@ -25,9 +25,9 @@ export const vaultAbi = parseAbi([
 ]);
 const usdcAbi = parseAbi(['function mint(address,uint256)', 'function approve(address,uint256) returns (bool)']);
 
-export async function send(acct: PrivateKeyAccount, address: Address, abi: any, functionName: string, args: unknown[]) {
+export async function send(acct: PrivateKeyAccount, address: Address, abi: any, functionName: string, args: unknown[], opts: { gas?: bigint } = {}) {
   const w = createWalletClient({ account: acct, chain, transport: http(RPC) });
-  const hash = await w.writeContract({ address, abi, functionName, args } as any);
+  const hash = await w.writeContract({ address, abi, functionName, args, ...opts } as any);
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') throw new Error(`${functionName} reverted`);
 }

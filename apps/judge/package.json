@@ -1,0 +1,29 @@
+{
+  "name": "judge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "tsx --test src/*.test.ts",
+    "e2e": "tsx --env-file=../../.env scripts/e2e-case.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@repo/config": "workspace:*",
+    "@repo/db": "workspace:*",
+    "@repo/shared": "workspace:*",
+    "@repo/storage": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.6",
+    "ulid": "^3.0.2",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@repo/contracts": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.4.1",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "viem": "2.58.13"
+  }
+}

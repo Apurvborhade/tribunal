@@ -1,6 +1,7 @@
 // API settings. Importing this module validates process.env and throws on bad config.
 // Worker processes import '@repo/config/worker' instead, so they need none of the API-only values.
 import { z } from "zod";
+import { StorageEnv, refineStorage } from './storage.js';
 import { BaseEnv } from './base.js';
 
 const Env = BaseEnv.extend({
@@ -24,26 +25,10 @@ const Env = BaseEnv.extend({
   // Evidence. Master key wraps per-file data keys: 32 random bytes, base64.
   //   generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
   // Production should use AWS KMS instead (not wired yet).
-  EVIDENCE_MASTER_KEY: z.string()
-    .transform((s) => Buffer.from(s, 'base64'))
-    .refine((b) => b.length === 32, 'EVIDENCE_MASTER_KEY must be 32 bytes, base64-encoded'),
   EVIDENCE_MAX_FILE_BYTES: z.coerce.number().int().positive().default(25 * 1024 * 1024),
   EVIDENCE_MAX_PARTY_BYTES: z.coerce.number().int().positive().default(100 * 1024 * 1024),
-
-  // Blob storage for encrypted evidence: local disk in dev, Cloudflare R2 in prod.
-  BLOB_STORE: z.enum(['fs', 'r2']).default('fs'),
-  BLOB_DIR: z.string().default('.data/blobs'),
-  R2_ACCOUNT_ID: z.string().optional(),
-  R2_ACCESS_KEY_ID: z.string().optional(),
-  R2_SECRET_ACCESS_KEY: z.string().optional(),
-  R2_BUCKET: z.string().optional(),
-}).superRefine((e, ctx) => {
-  if (e.BLOB_STORE === 'r2') {
-    for (const k of ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const) {
-      if (!e[k]) ctx.addIssue({ code: 'custom', path: [k], message: `${k} is required when BLOB_STORE=r2` });
-    }
-  }
-});
+  ...StorageEnv.shape,
+}).superRefine(refineStorage);
 
 export type Env = z.infer<typeof Env>;
 export const env: Env = Env.parse(process.env);

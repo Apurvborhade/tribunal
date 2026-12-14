@@ -8,11 +8,10 @@
     "start": "tsx --env-file=../../.env src/server.ts",
     "check-types": "tsc --noEmit",
     "openapi": "tsx scripts/export-openapi.ts",
-    "e2e": "tsx --env-file=../../.env scripts/smoke-auth.ts && tsx --env-file=../../.env scripts/smoke-offers.ts && tsx --env-file=../../.env scripts/e2e-agreements.ts && tsx --env-file=../../.env scripts/e2e-evidence.ts && tsx --env-file=../../.env scripts/e2e-feed.ts && tsx --env-file=../../.env scripts/e2e-opinions.ts"
+    "e2e": "tsx --env-file=../../.env scripts/smoke-auth.ts && tsx --env-file=../../.env scripts/smoke-offers.ts && tsx --env-file=../../.env scripts/e2e-agreements.ts && tsx --env-file=../../.env scripts/e2e-evidence.ts && tsx --env-file=../../.env scripts/e2e-feed.ts && tsx --env-file=../../.env scripts/e2e-opinions.ts",
+    "e2e:cases": "tsx --env-file=../../.env scripts/e2e-cases.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1189.0",
-    "@aws-sdk/lib-storage": "^3.1189.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/swagger": "^9.10.0",
@@ -26,7 +25,8 @@
     "fastify-type-provider-zod": "^7.0.0",
     "ulid": "^3.0.2",
     "viem": "2.58.13",
-    "zod": "4.4.3"
+    "zod": "4.4.3",
+    "@repo/storage": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
