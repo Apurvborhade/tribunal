@@ -154,13 +154,15 @@ expect(settledP && (await court<bigint>('claimable', [providerAcct.address])) - 
 
 console.log('\n=== Q: client appeals; round 2 agrees; bond to the treasury');
 await appeal(Q, clientAcct);
-await c.call('PUT', `/agreements/${Q}/appeal/statement`, { text: 'I should get everything back.' });   // never committed
+const wq = await c.call('PUT', `/agreements/${Q}/appeal/statement`, { text: 'I should get everything back.' });   // never committed
+expect(wq.status === 200 && wq.json.anchored === false, 'Q: statement saved, not anchored');
 const treasury = await court<Address>('treasury');
 const treasuryBefore = await court<bigint>('claimable', [treasury]);
 const callsQ = await judge(Q, 2, 30);
 const builtQ = await buildCase({ db, store, keys }, Q, 2);
-expect(builtQ.appealStatements.length === 0 && builtQ.manifest.appealStatementsExcluded[0]?.reason === 'not committed on chain'
-  && callsQ.every((k) => !JSON.stringify(k.content).includes('everything back')), 'unanchored statement: listed as excluded, never shown to the judges');
+expect(builtQ.appealStatements.length === 0, `unanchored statement left out of the case (${JSON.stringify(builtQ.appealStatements)})`);
+expect(builtQ.manifest.appealStatementsExcluded[0]?.reason === 'not committed on chain', `unanchored statement listed as excluded (${JSON.stringify(builtQ.manifest.appealStatementsExcluded)})`);
+expect(callsQ.length > 0 && callsQ.every((k) => !JSON.stringify(k.content).includes('everything back')), 'the judges never saw it');
 await rule(Q, 2);
 expect((await agreement(Q))!.state === 'Resolved' && (await agreement(Q))!.clientPct === 30, 'round 2 upheld 30%; settled');
 await keep();

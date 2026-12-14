@@ -45,7 +45,8 @@ expect(badSig.status === 422 && badSig.json.error === 'bad_signature', 'signatur
 const otherKey = await p.call('POST', '/offers', { ...tampered, signature: await sign(tampered, clientAcct) });
 expect(otherKey.status === 422 && otherKey.json.error === 'bad_signature', 'someone else\'s signature rejected');
 
-const overCap = { ...offer, nonce: '44', amount: '5000001' };
+const { json: pub } = await p.call('GET', '/config/public');
+const overCap = { ...offer, nonce: '44', amount: (BigInt(pub.caps.offerMax) + 1n).toString() };   // cap comes from the deployed vault
 const cap = await p.call('POST', '/offers', { ...overCap, signature: await sign(overCap) });
 expect(cap.status === 422 && cap.json.error === 'offer_invalid', 'amount over cap rejected');
 
