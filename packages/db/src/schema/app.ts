@@ -158,15 +158,25 @@ export const auditLog = app.table('audit_log', {
   details: jsonb('details'),
 }, (t) => [index('audit_agreement').on(t.agreementId, t.at)]);
 
+// Transactions the relayer sends. Verdicts come from the signer; the rest from the keeper.
+export const OUTBOX_KINDS = ['submitVerdict', 'settleRuling', 'timeoutSplit', 'claimAfterReview', 'refundUndelivered', 'settleBond', 'commitEvidence'] as const;
+export type OutboxKind = (typeof OUTBOX_KINDS)[number];
+
 export const outbox = app.table('outbox', {
   id: text('id').primaryKey(),
-  kind: text('kind', { enum: ['submitVerdict', 'settleRuling', 'timeoutSplit', 'commitEvidence'] }).notNull(),
+  kind: text('kind', { enum: OUTBOX_KINDS }).notNull(),
   agreementId: bigint('agreement_id', { mode: 'bigint' }).notNull(),
   dedupeKey: text('dedupe_key').notNull(),           // e.g. 'verdict:42:1'
   payload: jsonb('payload').notNull(),
   status: text('status', { enum: ['queued', 'sending', 'sent', 'confirmed', 'failed'] }).notNull().default('queued'),
   attempts: integer('attempts').notNull().default(0),
   txHash: text('tx_hash'),
+  // The signed transaction is stored before it is broadcast, so a crash in between loses nothing:
+  // the relayer rebroadcasts the same bytes (same nonce, same hash) until a receipt appears.
+  txNonce: integer('tx_nonce'),
+  rawTx: text('raw_tx'),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
   lastError: text('last_error'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -207,3 +217,33 @@ export const terms = app.table('terms', {
   createdBy: text('created_by').notNull(),           // lowercase address of the first uploader
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Written statements for an appeal (round 2), one per party: the appellant's argument and the other
+// party's reply. The chain cannot take new evidence once a ruling exists (commitEvidence is
+// Disputed-only), so the appeal record is round-1 evidence plus these. Editable until the round-2
+// evidence deadline; the case builder records each one's hash in the case manifest.
+export const appealStatements = app.table('appeal_statements', {
+  agreementId: bigint('agreement_id', { mode: 'bigint' }).notNull(),
+  round: integer('round').notNull().default(2),
+  party: text('party').notNull(),                    // lowercase address of the client or provider
+  text: text('text').notNull(),
+  sha256: text('sha256').notNull(),                  // 0x sha256 of the UTF-8 text
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.agreementId, t.round, t.party] })]);
+
+// Operational alerts (worker ops loop). One row per alert key, e.g. `case_stale:12:1`. An alert is
+// active while resolved_at is null; the row is reopened if the condition comes back. Conditional
+// updates on this table make sure only one worker notifies for each change.
+export const alerts = app.table('alerts', {
+  key: text('key').primaryKey(),
+  rule: text('rule').notNull(),                      // case_stale | case_failed | judging_slow | relayer_low | ...
+  severity: text('severity', { enum: ['page', 'warn'] }).notNull(),
+  message: text('message').notNull(),
+  details: jsonb('details'),
+  firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  lastNotifiedAt: timestamp('last_notified_at', { withTimezone: true }),
+  notifications: integer('notifications').notNull().default(0),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+}, (t) => [index('alerts_active').on(t.resolvedAt)]);

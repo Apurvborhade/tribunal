@@ -8,6 +8,8 @@ import { registerErrorHandling } from './plugins/errors.js';
 import { registerOpenApi } from './plugins/openapi.js';
 import { systemRoutes } from './routes/system.js';
 import { agreementRoutes } from './routes/agreements.js';
+import { appealRoutes } from './routes/appeal.js';
+import { caseRoutes } from './routes/case.js';
 import { authRoutes } from './routes/auth.js';
 import { evidenceRoutes } from './routes/evidence.js';
 import { meRoutes } from './routes/me.js';
@@ -51,6 +53,8 @@ export async function buildApp() {
   await app.register(agreementRoutes);
   await app.register(evidenceRoutes);
   await app.register(opinionRoutes);
+  await app.register(appealRoutes);
+  await app.register(caseRoutes);
 
   return app;
 }

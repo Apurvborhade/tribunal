@@ -7,7 +7,11 @@
     "dev": "tsx watch --env-file=../../.env src/index.ts",
     "start": "tsx --env-file=../../.env src/index.ts",
     "check-types": "tsc --noEmit",
-    "e2e:verdicts": "tsx --env-file=../../.env scripts/e2e-verdicts.ts"
+    "e2e:verdicts": "tsx --env-file=../../.env scripts/e2e-verdicts.ts",
+    "e2e:relayer": "tsx --env-file=../../.env scripts/e2e-relayer.ts",
+    "e2e:appeal": "tsx --env-file=../../.env scripts/e2e-appeal.ts",
+    "ops": "tsx --env-file=../../.env src/ops-cli.ts",
+    "e2e:ops": "tsx --env-file=../../.env scripts/e2e-ops.ts"
   },
   "dependencies": {
     "@repo/config": "workspace:*",

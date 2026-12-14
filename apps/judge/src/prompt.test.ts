@@ -52,6 +52,17 @@ test('render: appeal shows the prior opinion with labels and who appealed', () =
   assert.match(t, /Decide this appeal/);
 });
 
+test('render: appeal statements, defused, with the missing reply noted', () => {
+  const t = texts(fixture(2));
+  assert.match(t, /<appeal>\n<statement by="appellant" party="provider">\nThe PNG is in delivery.zip \(E2\)\./);
+  assert.doesNotMatch(t, /<statement by="court">/, 'a look-alike tag inside a statement is defused');
+  assert.match(t, /The respondent wrote no statement\./);
+  assert.ok(t.indexOf('</prior_opinion>') < t.indexOf('<appeal>') && t.indexOf('</appeal>') < t.indexOf('Decide this appeal'), 'order: prior opinion, appeal, instruction');
+  const none = fixture(2); none.appealStatements = [];
+  assert.match(texts(none), /<appeal>\nNeither party wrote a statement\.\n<\/appeal>/);
+  assert.doesNotMatch(texts(fixture(1)), /<appeal>/);
+});
+
 test('output: a good answer passes', () => {
   const r = checkJudgeOutput(good(), fixture());
   assert.equal(r.ok, true);

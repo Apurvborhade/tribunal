@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bd9d624e-3b5c-4d55-8e1b-8263029bdcd1",
+  "prevIds": [
+    "0a26f9ae-9fce-4640-a74d-34b1b01363b5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "outbox",
+        "tx_nonce"
+      ],
+      "writes": [
+        "s|col|app.outbox.tx_nonce",
+        "n|col|app.outbox.tx_nonce",
+        "e|col|app.outbox.tx_nonce"
+      ],
+      "reads": [
+        "n|tbl|app.outbox",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "outbox",
+        "raw_tx"
+      ],
+      "writes": [
+        "s|col|app.outbox.raw_tx",
+        "n|col|app.outbox.raw_tx",
+        "e|col|app.outbox.raw_tx"
+      ],
+      "reads": [
+        "n|tbl|app.outbox",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "outbox",
+        "sent_at"
+      ],
+      "writes": [
+        "s|col|app.outbox.sent_at",
+        "n|col|app.outbox.sent_at",
+        "e|col|app.outbox.sent_at"
+      ],
+      "reads": [
+        "n|tbl|app.outbox",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "outbox",
+        "confirmed_at"
+      ],
+      "writes": [
+        "s|col|app.outbox.confirmed_at",
+        "n|col|app.outbox.confirmed_at",
+        "e|col|app.outbox.confirmed_at"
+      ],
+      "reads": [
+        "n|tbl|app.outbox",
+        "n|sch|app"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox",
+        "name": "tx_nonce",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox",
+        "name": "raw_tx",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox",
+        "name": "sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox",
+        "name": "confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,17 +1,21 @@
-// Worker: the change feed, and (when VERDICT_SIGNER is on) the verdict signer. Each is its own loop
-// with its own backoff, so a KMS outage does not stall the feed and vice versa.
-import { createPublicClient, http, type Address, type Chain, type Hex } from 'viem';
+// Worker: the change feed, and when configured the verdict signer, relayer, keeper and ops. Each is its own
+// loop with its own backoff, so a KMS or RPC problem in one does not stall the others.
+import { createPublicClient, http, parseAbi, type Address, type Chain, type Hex } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
 import { anvil, base, baseSepolia } from 'viem/chains';
 import { env } from '@repo/config/worker';
 import { createDb } from '@repo/db';
 import { createVerdictSigner } from '@repo/signer';
 import { processBatch } from './feed.js';
 import { log } from './log.js';
+import { createServer } from 'node:http';
+import { keepOnce } from './keeper.js';
+import { collectMetrics, metricsText, runOps } from './ops.js';
+import { relayOnce } from './relayer.js';
 import { signDueVerdicts } from './verdicts.js';
 
 const chains: Record<number, Chain> = { [base.id]: base, [baseSepolia.id]: baseSepolia, [anvil.id]: anvil };
-const chain = chains[env.CHAIN_ID];
-if (!chain) throw new Error(`Unsupported CHAIN_ID ${env.CHAIN_ID}`);
+const chain: Chain = chains[env.CHAIN_ID] ?? (() => { throw new Error(`Unsupported CHAIN_ID ${env.CHAIN_ID}`); })();
 
 const { db, pool } = createDb(env.DATABASE_URL);
 const client = createPublicClient({ chain, transport: http(env.RPC_URL) });
@@ -68,7 +72,46 @@ async function main() {
     log.info('verdict signer off');
   }
 
+  if (env.RELAYER_KEY) {
+    const account = privateKeyToAccount(env.RELAYER_KEY as Hex);
+    const executor = env.VERDICT_EXECUTOR_ADDRESS as Address;
+    const vault = env.ESCROW_VAULT_ADDRESS as Address;
+    const court = await client.readContract({ address: vault, abi: parseAbi(['function appealCourt() view returns (address)']), functionName: 'appealCourt' });
+    const relayDeps = { db, pool, client, chain, account, vault, executor, court,
+      confirmations: env.RELAYER_CONFIRMATIONS, rebroadcastMs: env.RELAYER_REBROADCAST_MS };
+    const balance = await client.getBalance({ address: account.address }).catch(() => null);
+    log.info('relayer started', { address: account.address, balanceWei: balance, court });
+    if (balance === 0n) log.warn('relayer account has no ETH; transactions will fail until it is funded', { address: account.address });
+    loops.push(loop('relayer pass', env.RELAYER_POLL_MS, async () => (await relayOnce(relayDeps)).sent > 0));
+    if (env.KEEPER === 'on') {
+      log.info('keeper started');
+      loops.push(loop('keeper pass', env.KEEPER_POLL_MS, async () => { await keepOnce({ db, client, account, vault, executor, court }); return false; }));
+    }
+  } else {
+    log.info('relayer off (no RELAYER_KEY)');
+  }
+
+  const opsDeps = { db, client, relayer: env.RELAYER_KEY ? privateKeyToAccount(env.RELAYER_KEY as Hex).address : undefined,
+    caseAgeHours: env.ALERT_CASE_AGE_HOURS, judgingMinutes: env.ALERT_JUDGING_MINUTES, relayerMinWei: env.ALERT_RELAYER_MIN_WEI,
+    repeatHours: env.ALERT_REPEAT_HOURS, webhookUrl: env.ALERT_WEBHOOK_URL };
+  if (env.OPS === 'on') {
+    log.info('ops started', { webhook: !!env.ALERT_WEBHOOK_URL, pollMs: env.OPS_POLL_MS });
+    loops.push(loop('ops pass', env.OPS_POLL_MS, async () => { await runOps(opsDeps); return false; }));
+  }
+  let server: ReturnType<typeof createServer> | undefined;
+  if (env.OPS_PORT) {
+    server = createServer((req, res) => {
+      if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true })); return; }
+      if (req.url !== '/metrics') { res.writeHead(404).end(); return; }
+      collectMetrics(opsDeps).then(
+        (m) => res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' }).end(metricsText(m)),
+        (err) => { log.error('metrics failed', { err }); res.writeHead(503).end(); },
+      );
+    }).listen(env.OPS_PORT, env.OPS_HOST, () => log.info('ops server listening', { host: env.OPS_HOST, port: env.OPS_PORT }));
+  }
+
   await Promise.all(loops);
+  await new Promise<void>((r) => (server ? server.close(() => r()) : r()));
   await pool.end();
   log.info('worker stopped');
 }

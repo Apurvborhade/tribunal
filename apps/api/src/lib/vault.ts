@@ -15,6 +15,7 @@ const abi = parseAbi([
   'function REVIEW_WINDOW() view returns (uint48)',
   'function APPEAL_WINDOW() view returns (uint48)',
   'function DEADLINE_GRACE() view returns (uint48)',
+  'function VERDICT_TIMEOUT() view returns (uint48)',
 ]);
 
 export interface VaultParams {
@@ -29,6 +30,7 @@ export interface VaultParams {
   reviewWindowSeconds: number;
   appealWindowSeconds: number;
   deadlineGraceSeconds: number;
+  verdictTimeoutSeconds: number;
   fetchedAt: Date;
 }
 
@@ -41,9 +43,9 @@ async function fetchParams(): Promise<VaultParams> {
   const call = <F extends (typeof abi)[number]['name']>(functionName: F) =>
     publicClient.readContract({ address, abi, functionName } as any) as Promise<any>;
   // multicall would be one RPC round trip, but not every local chain has Multicall3 deployed
-  const [usdc, executor, court, feeBps, maxEscrow, maxTotal, total, review, appeal, grace] = await Promise.all([
+  const [usdc, executor, court, feeBps, maxEscrow, maxTotal, total, review, appeal, grace, timeout] = await Promise.all([
     call('token'), call('executor'), call('appealCourt'), call('feeBps'), call('maxEscrow'), call('maxTotal'),
-    call('totalEscrowed'), call('REVIEW_WINDOW'), call('APPEAL_WINDOW'), call('DEADLINE_GRACE'),
+    call('totalEscrowed'), call('REVIEW_WINDOW'), call('APPEAL_WINDOW'), call('DEADLINE_GRACE'), call('VERDICT_TIMEOUT'),
   ]);
   return {
     vault: address.toLowerCase() as Address,
@@ -53,6 +55,7 @@ async function fetchParams(): Promise<VaultParams> {
     feeBps: Number(feeBps),
     maxEscrow, maxTotal, totalEscrowed: total,
     reviewWindowSeconds: Number(review), appealWindowSeconds: Number(appeal), deadlineGraceSeconds: Number(grace),
+    verdictTimeoutSeconds: Number(timeout),
     fetchedAt: new Date(),
   };
 }

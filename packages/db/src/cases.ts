@@ -15,7 +15,7 @@ export const CASE_TRANSITIONS: Record<CaseStatus, readonly CaseStatus[]> = {
   ready: ['judging', 'ruled', 'obsolete'],
   judging: ['opinion_stored', 'ready', 'failed', 'ruled', 'obsolete'],   // ready = released for a retry
   opinion_stored: ['verdict_queued', 'failed', 'ruled', 'obsolete'],           // failed = the signer refused it
-  verdict_queued: ['ruled', 'opinion_stored', 'obsolete'],                // opinion_stored = verdict expired, re-sign
+  verdict_queued: ['ruled', 'opinion_stored', 'failed', 'obsolete'],      // opinion_stored = verdict expired, re-sign; failed = kept failing
   failed: ['ready', 'ruled', 'obsolete'],                                 // ready = operator retry
   ruled: [],
   obsolete: [],
@@ -69,6 +69,26 @@ export async function transitionCase(
       guard.leaseOwner !== undefined ? eq(cases.leaseOwner, guard.leaseOwner) : undefined,
     ))
     .returning();
+  return row ?? null;
+}
+
+/**
+ * A party says it has no more evidence for this round. When the second party does, the evidence
+ * deadline moves up to that moment, so the case's cutoff is fixed (the builder judges commits up to
+ * the deadline, however late it runs). Only while the window is open; idempotent per party.
+ * Returns the case, or null if the window is not open.
+ */
+export async function markPartyReady(db: Executor, agreementId: bigint, round: number, party: 'client' | 'provider'): Promise<Case | null> {
+  const mine = party === 'client' ? cases.clientReadyAt : cases.providerReadyAt;
+  const other = party === 'client' ? cases.providerReadyAt : cases.clientReadyAt;
+  const [row] = await db.update(cases).set({
+    [party === 'client' ? 'clientReadyAt' : 'providerReadyAt']: sql`coalesce(${mine}, now())`,
+    evidenceDeadline: sql`case when ${other} is not null then least(${cases.evidenceDeadline}, now()) else ${cases.evidenceDeadline} end`,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(cases.agreementId, agreementId), eq(cases.round, round),
+    eq(cases.status, 'waiting_evidence'), sql`${cases.evidenceDeadline} > now()`,
+  )).returning();
   return row ?? null;
 }
 

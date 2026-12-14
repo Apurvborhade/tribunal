@@ -40,6 +40,9 @@ export const ErrorCode = {
 
   // opinions
   opinion_not_found: 'opinion_not_found',             // no ruling on chain for that round yet
+  appeal_not_open: 'appeal_not_open',                 // no appeal, or its statement window has closed
+  case_not_found: 'case_not_found',                   // no dispute has been opened
+  evidence_window_not_open: 'evidence_window_not_open', // ready: the window for this round is closed
   opinion_unavailable: 'opinion_unavailable',         // ruling exists but its text is missing or fails verification
 } as const;
 

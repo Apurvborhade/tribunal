@@ -3,14 +3,15 @@
 //   terms (canonical, by the on-chain termsHash)
 //   + evidence that is committed on chain, by a party, before the evidence deadline,
 //     decrypted and re-hashed (a file that fails either check is excluded, never shown)
-//   + for an appeal: the round-1 opinion whose hash the chain recorded
+//   + for an appeal: the round-1 opinion whose hash the chain recorded, and each party's written
+//     appeal statement as it stood at the round-2 deadline
 //
 // The manifest lists exactly those inputs (ids, hashes, sizes, decisions; no content) and is hashed
 // canonically. Building the same case twice gives the same manifest hash; every judge run records it.
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import {
-  auditLog, cases, chainAgreement, chainAgreementEvent, chainEvidenceCommit, chainRuling, evidence, opinions, terms,
+  appealStatements, auditLog, cases, chainAgreement, chainAgreementEvent, chainEvidenceCommit, chainRuling, evidence, opinions, terms,
   type Db,
 } from '@repo/db';
 import { Opinion, canonicalize, hashCanonical, type EvidenceMime, type KeyWrapper } from '@repo/shared';
@@ -55,8 +56,11 @@ export interface CaseManifest {
   excluded: { evidenceId: string; party: Party; reason: string }[];
   appellant: string | null;
   priorOpinionHash: string | null;
+  appealStatements: { party: Party; role: 'appellant' | 'respondent'; sha256: string; chars: number }[];
   budget: Budget;
 }
+
+export interface AppealStatement { party: Party; role: 'appellant' | 'respondent'; text: string }
 
 export interface CaseDocument {
   evidenceId: string;
@@ -75,6 +79,7 @@ export interface BuiltCase {
   terms: unknown;
   documents: CaseDocument[];
   priorOpinion: Opinion | null;
+  appealStatements: AppealStatement[];   // appellant first; empty for round 1
 }
 
 /** A case that cannot be judged as it stands. Retrying will not help; an operator must look. */
@@ -176,6 +181,23 @@ export async function buildCase(d: CaseDeps, agreementId: bigint, round: 1 | 2):
     appellant = ev?.actor?.toLowerCase() ?? null;
   }
 
+  // Appeal statements: one per party, as they stood when the round-2 window closed. The API stops
+  // edits at that deadline; the filter here makes the case the same however late it is built.
+  const statements: AppealStatement[] = [];
+  const statementNotes: CaseManifest['appealStatements'] = [];
+  if (round === 2) {
+    const rows = await db.select().from(appealStatements)
+      .where(and(eq(appealStatements.agreementId, agreementId), eq(appealStatements.round, 2)));
+    const usable = rows
+      .filter((r) => partyOf(r.party) && r.updatedAt.getTime() <= c.evidenceDeadline.getTime())
+      .map((r) => ({ r, party: partyOf(r.party)!, role: (r.party === appellant ? 'appellant' : 'respondent') as AppealStatement['role'] }))
+      .sort((x, y) => (x.role === y.role ? 0 : x.role === 'appellant' ? -1 : 1));
+    for (const u of usable) {
+      statements.push({ party: u.party, role: u.role, text: u.r.text });
+      statementNotes.push({ party: u.party, role: u.role, sha256: u.r.sha256, chars: u.r.text.length });
+    }
+  }
+
   const manifest: CaseManifest = {
     version: 1,
     agreementId: agreementId.toString(),
@@ -190,6 +212,7 @@ export async function buildCase(d: CaseDeps, agreementId: bigint, round: 1 | 2):
     excluded,
     appellant,
     priorOpinionHash,
+    appealStatements: statementNotes,
     budget: meter.b,
   };
   if (audit.length) await db.insert(auditLog).values(audit);
@@ -198,7 +221,7 @@ export async function buildCase(d: CaseDeps, agreementId: bigint, round: 1 | 2):
     agreementId, round, manifest,
     manifestHash: hashCanonical(canonicalize(manifest)),
     terms: JSON.parse(t.canonical),
-    documents, priorOpinion,
+    documents, priorOpinion, appealStatements: statements,
   };
 }
 
