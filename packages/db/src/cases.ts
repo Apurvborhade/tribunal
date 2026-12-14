@@ -14,7 +14,7 @@ export const CASE_TRANSITIONS: Record<CaseStatus, readonly CaseStatus[]> = {
   waiting_evidence: ['ready', 'ruled', 'obsolete'],
   ready: ['judging', 'ruled', 'obsolete'],
   judging: ['opinion_stored', 'ready', 'failed', 'ruled', 'obsolete'],   // ready = released for a retry
-  opinion_stored: ['verdict_queued', 'ruled', 'obsolete'],
+  opinion_stored: ['verdict_queued', 'failed', 'ruled', 'obsolete'],           // failed = the signer refused it
   verdict_queued: ['ruled', 'opinion_stored', 'obsolete'],                // opinion_stored = verdict expired, re-sign
   failed: ['ready', 'ruled', 'obsolete'],                                 // ready = operator retry
   ruled: [],
@@ -48,12 +48,14 @@ export async function openCase(db: Executor, input: OpenCaseInput): Promise<bool
 
 /**
  * Move a case from one of `from` to `to`, applying `patch` in the same statement.
- * Returns the updated row, or null if the case was not in any of `from` (someone else moved it first).
+ * Returns the updated row, or null if the case was not in any of `from` (someone else moved it first),
+ * or, with `guard.leaseOwner`, if that owner no longer holds the lease.
  * Throws if a `from` -> `to` move is not allowed at all: that is a bug, not a race.
  */
 export async function transitionCase(
   db: Executor, agreementId: bigint, round: number,
   from: CaseStatus | readonly CaseStatus[], to: CaseStatus, patch: CasePatch = {},
+  guard: { leaseOwner?: string } = {},
 ): Promise<Case | null> {
   const froms = typeof from === 'string' ? [from] : from;
   for (const f of froms) {
@@ -61,7 +63,11 @@ export async function transitionCase(
   }
   const [row] = await db.update(cases)
     .set({ ...patch, status: to, updatedAt: new Date() })
-    .where(and(eq(cases.agreementId, agreementId), eq(cases.round, round), inArray(cases.status, [...froms])))
+    .where(and(
+      eq(cases.agreementId, agreementId), eq(cases.round, round), inArray(cases.status, [...froms]),
+      // A judge finishing a case must still hold its lease: one whose lease expired and was taken over loses.
+      guard.leaseOwner !== undefined ? eq(cases.leaseOwner, guard.leaseOwner) : undefined,
+    ))
     .returning();
   return row ?? null;
 }
@@ -102,4 +108,25 @@ export async function claimCase(db: Db, owner: string, leaseMs: number, now = ne
       .returning();
     return row ?? null;
   });
+}
+
+/** Extend `owner`'s lease on a judging case. False if the owner no longer holds it. */
+export async function renewLease(db: Executor, agreementId: bigint, round: number, owner: string, until: Date): Promise<boolean> {
+  const rows = await db.update(cases).set({ leaseUntil: until, updatedAt: new Date() })
+    .where(and(eq(cases.agreementId, agreementId), eq(cases.round, round), eq(cases.status, 'judging'), eq(cases.leaseOwner, owner)))
+    .returning({ round: cases.round });
+  return rows.length === 1;
+}
+
+/**
+ * Put a judging case aside until `until`: it stays `judging` with no owner, and claimCase takes it again
+ * once the lease time passes. Used for retries after a temporary failure, so they back off.
+ */
+export async function deferCase(
+  db: Executor, agreementId: bigint, round: number, owner: string, until: Date, lastError: string,
+): Promise<boolean> {
+  const rows = await db.update(cases).set({ leaseOwner: null, leaseUntil: until, lastError, updatedAt: new Date() })
+    .where(and(eq(cases.agreementId, agreementId), eq(cases.round, round), eq(cases.status, 'judging'), eq(cases.leaseOwner, owner)))
+    .returning({ round: cases.round });
+  return rows.length === 1;
 }

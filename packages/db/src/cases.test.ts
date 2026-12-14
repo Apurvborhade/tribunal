@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { and, eq, gte } from 'drizzle-orm';
 import { cases, judgeRuns, opinions } from './schema/app.js';
-import { CaseTransitionError, claimCase, createDb, markDueCasesReady, openCase, storeOpinion, transitionCase } from './index.js';
+import { CaseTransitionError, claimCase, createDb, deferCase, markDueCasesReady, openCase, renewLease, storeOpinion, transitionCase } from './index.js';
 
 const { db, pool } = createDb(process.env.DATABASE_URL!);
 const BASE = 9_000_000_000n + BigInt(Math.floor(Math.random() * 1e6)) * 100n;
@@ -121,4 +121,24 @@ test('database constraints reject impossible values', async () => {
     id: 'x-' + BASE, agreementId: BASE + 99n, round: 1, role: 'panel', seat: 0, attempt: 1,
     model: 'm', promptVersion: 'v', manifestHash: 'h', status: 'ok',
   }), pgRejects(/foreign key/i), 'run for a case that does not exist');
+});
+
+test('leases: only the holder renews, finishes or defers a case', async () => {
+  const id = BASE + 60n;
+  await open(id);
+  await transitionCase(db, id, 1, 'waiting_evidence', 'ready');
+  await db.update(cases).set({ status: 'judging', leaseOwner: 'A', leaseUntil: new Date(Date.now() + HOUR) }).where(eq(cases.agreementId, id));
+
+  assert.equal(await renewLease(db, id, 1, 'B', new Date(Date.now() + 2 * HOUR)), false, 'not the holder');
+  assert.equal(await renewLease(db, id, 1, 'A', new Date(Date.now() + 2 * HOUR)), true);
+  assert.equal(await transitionCase(db, id, 1, 'judging', 'failed', {}, { leaseOwner: 'B' }), null, 'a judge that lost the lease cannot finish');
+  assert.equal(await statusOf(id), 'judging');
+
+  const until = new Date(Date.now() + 5 * 60_000);
+  assert.equal(await deferCase(db, id, 1, 'B', until, 'x'), false);
+  assert.equal(await deferCase(db, id, 1, 'A', until, 'no quorum: 1 of 3 valid'), true);
+  const [row] = await db.select().from(cases).where(eq(cases.agreementId, id));
+  assert.deepEqual([row!.status, row!.leaseOwner, row!.leaseUntil?.toISOString(), row!.lastError],
+    ['judging', null, until.toISOString(), 'no quorum: 1 of 3 valid'], 'parked until the retry time');
+  assert.equal(await transitionCase(db, id, 1, 'judging', 'failed', {}, { leaseOwner: 'A' }), null, 'a deferred case has no holder');
 });

@@ -1,5 +1,15 @@
 {
   "extends": "@repo/typescript-config/base.json",
-  "compilerOptions": { "types": ["node"], "noEmit": true, "declaration": false, "declarationMap": false },
-  "include": ["src"]
+  "compilerOptions": {
+    "types": [
+      "node"
+    ],
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": [
+    "src",
+    "scripts"
+  ]
 }

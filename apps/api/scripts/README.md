@@ -12,6 +12,8 @@ drizzle-kit all read that one file). Then from the root: `pnpm db:migrate`, `pnp
 | `e2e-evidence.ts` | full local stack | upload, encryption at rest, type checks, quota, download, audit, tamper detection |
 | `e2e-feed.ts` | full local stack + worker | offers become funded, evidence becomes committed, confirmations, identical offers |
 | `e2e-cases.ts` | **fresh** local stack + worker | dispute/appeal open cases, rulings close them, timeout makes them obsolete, foreign rulings alert. Warps chain time 14 days: run it alone, last. |
+| `apps/worker/scripts/e2e-verdicts.ts` | full local stack + worker, fresh chain; run from `apps/worker` with the API's `BLOB_DIR` and `EVIDENCE_MASTER_KEY` | verdict signer: unauthorised key signs nothing; local and KMS (high-s) signatures accepted on chain; tampered opinion refused; already-ruled chain skipped; worker process signs |
+| `apps/judge/scripts/e2e-judge.ts` | full local stack + worker, fresh chain; run from `apps/judge` with the API's `BLOB_DIR` and `EVIDENCE_MASTER_KEY` | judge service with fake judges: panel disagreement, no quorum with backoff, lease takeover, opinion stored and verified, clean shutdown |
 | `apps/judge/scripts/e2e-case.ts` | full local stack + worker; run from `apps/judge` with the API's `BLOB_DIR` and `EVIDENCE_MASTER_KEY` | case builder: only committed, on-time, intact evidence; zip contents; manifest hash stable; appeal gets the round-1 opinion |
 | `e2e-opinions.ts` | full local stack | real ruling via VerdictExecutor; opinion served only if it hashes to the on-chain reasoningHash |
 

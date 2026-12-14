@@ -18,7 +18,22 @@ const JudgeEnv = BaseEnv.extend({
   // On a safety-classifier refusal, let the API re-run the request on a fallback model it picks.
   // The run records which model actually answered.
   JUDGE_FALLBACK: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+
+  // Panel: odd sizes, so the median is one of the panel's own splits.
+  JUDGE_PANEL_SIZE: z.coerce.number().int().min(1).max(9).default(3),
+  JUDGE_APPEAL_PANEL_SIZE: z.coerce.number().int().min(1).max(9).default(5),
+  // Splits further apart than this (max - min, percentage points) go to a person instead of the median.
+  JUDGE_REVIEW_SPREAD: z.coerce.number().int().min(0).max(100).default(50),
+
+  // Work loop. A judge holds a lease on the case it is deciding and renews it while the panel runs.
+  JUDGE_WORKER_ID: z.string().min(1).optional(),
+  JUDGE_LEASE_MS: z.coerce.number().int().min(10_000).default(10 * 60_000),
+  JUDGE_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(3),
+  JUDGE_RETRY_BASE_MS: z.coerce.number().int().min(0).default(5 * 60_000),   // doubled each attempt
 }).superRefine((e, ctx) => {
+  for (const k of ['JUDGE_PANEL_SIZE', 'JUDGE_APPEAL_PANEL_SIZE'] as const) {
+    if (e[k] % 2 !== 1) ctx.addIssue({ code: 'custom', path: [k], message: 'must be odd' });
+  }
   refineStorage(e, ctx);
   if (e.NODE_ENV === 'production' && e.JUDGE_PROVIDER === 'fake') {
     ctx.addIssue({ code: 'custom', path: ['JUDGE_PROVIDER'], message: 'the fake judge cannot rule in production' });
