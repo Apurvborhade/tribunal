@@ -8,12 +8,15 @@ import { and, eq, sql } from 'drizzle-orm';
 import { parseAbi, type Address, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { verdictDomain, verdictTypes } from '@repo/contracts';
-import { auditLog, cases, createDb, storeOpinion, transitionCase } from '@repo/db';
+import { auditLog, cases, createDb, judgeRuns, storeOpinion, transitionCase } from '@repo/db';
 import { LocalKeyWrapper } from '@repo/shared';
 import { FsBlobStore } from '@repo/storage';
 import { CHAIN_ID, expect } from '../../api/scripts/_client.js';
 import { USDC, VAULT, clientAcct, createAgreements, loggedIn, providerAcct, pub, send, strangerAcct, vaultAbi } from '../../api/scripts/_chain.js';
 import { buildCase, CaseBuildError } from '../src/case.js';
+import { FakeJudge } from '../src/model.js';
+import { PROMPT_VERSION } from '../src/prompt.js';
+import { recordJudgeRun, runJudge } from '../src/run.js';
 
 const BLOB_DIR = process.env.BLOB_DIR!;
 const EXECUTOR = '0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512' as Address;
@@ -105,6 +108,16 @@ expect(again.manifestHash === b1.manifestHash, `rebuild gives the same manifest 
 const auditAfter = (await db.select({ n: sql<number>`count(*)::int` }).from(auditLog).where(eq(auditLog.action, 'evidence.judge_read')))[0]!.n;
 expect(auditAfter - auditBefore === 8, 'every read audited (4 per build, including the failed one)');
 expect(!JSON.stringify(b1.manifest).includes('never delivered'), 'manifest holds no evidence content');
+
+console.log('\n=== judge runs (fake panel)');
+const fake = new FakeJudge({ script: { 2: 'invalid' } });
+const runs = await Promise.all([0, 1, 2].map((seat) => runJudge(fake, b1, seat)));
+for (const r of runs) await recordJudgeRun(db, b1, 1, 'panel', r);
+const rows = await db.select().from(judgeRuns).where(and(eq(judgeRuns.agreementId, a), eq(judgeRuns.round, 1))).orderBy(judgeRuns.seat);
+expect(rows.map((r) => `${r.seat}:${r.status}:${r.clientPct}`).join() === '0:ok:67,1:ok:67,2:invalid:null', `runs recorded: ${rows.map((r) => `${r.seat}:${r.status}:${r.clientPct}`).join(' ')}`);
+expect(rows.every((r) => r.manifestHash === b1.manifestHash && r.promptVersion === PROMPT_VERSION && r.model === 'fake-judge'), 'each run records the manifest hash, prompt version and model');
+expect(rows[2]!.rawText === '{"clientPct": "most of it"}' && /clientPct/.test(rows[2]!.error ?? ''), 'invalid run keeps the raw answer and the reason');
+expect(JSON.stringify((rows[0]!.output as { findings: { evidence: string[] }[] }).findings[0]!.evidence) === '["E1","E2","E3"]', 'output cites the evidence labels');
 
 console.log('\n=== appeal build');
 const hash = await storeOpinion(db, {
