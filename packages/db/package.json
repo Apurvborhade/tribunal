@@ -5,7 +5,8 @@
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test:db": "tsx --env-file=../../.env --test src/*.test.ts"
   },
   "keywords": [],
   "author": "",

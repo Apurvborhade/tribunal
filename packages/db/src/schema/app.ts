@@ -1,5 +1,6 @@
 // packages/db/src/schema/app.ts
-import { pgSchema, text, bigint, integer, timestamp, jsonb, uniqueIndex, index } from 'drizzle-orm/pg-core';
+import { pgSchema, text, bigint, integer, timestamp, jsonb, uniqueIndex, index, primaryKey, foreignKey, check } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const app = pgSchema('app');
 
@@ -62,6 +63,79 @@ export const opinions = app.table('opinions', {
   createdBy: text('created_by').notNull(),              // e.g. 'system:judge-panel'
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('opinions_agreement_round').on(t.agreementId, t.round)]);
+
+// ---------- Arbitration (Phase 3) ----------
+
+// One row per agreement and round. Opened by the change feed on DisputeOpened (round 1) or
+// AppealFiled (round 2); moved along by the judge service and closed by RulingRecorded.
+// Allowed moves live in src/cases.ts (CASE_TRANSITIONS); always change status through there.
+export const CASE_STATUSES = [
+  'waiting_evidence',   // evidence window open
+  'ready',              // window closed (or both parties ready): waiting for a judge worker
+  'judging',            // a worker holds the lease and is running the panel
+  'opinion_stored',     // opinion saved; reasoning_hash and client_pct set
+  'verdict_queued',     // verdict signed and in the outbox
+  'ruled',              // RulingRecorded seen on chain (terminal)
+  'failed',             // gave up after retries; needs an operator
+  'obsolete',           // chain moved on without us (timeout split, etc.) (terminal)
+] as const;
+export type CaseStatus = (typeof CASE_STATUSES)[number];
+
+export const cases = app.table('cases', {
+  agreementId: bigint('agreement_id', { mode: 'bigint' }).notNull(),
+  round: integer('round').notNull(),                                  // 1 = dispute, 2 = appeal
+  status: text('status', { enum: CASE_STATUSES }).notNull().default('waiting_evidence'),
+  openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),       // block time of the opening event
+  openedTx: text('opened_tx').notNull(),
+  evidenceDeadline: timestamp('evidence_deadline', { withTimezone: true }).notNull(),
+  clientReadyAt: timestamp('client_ready_at', { withTimezone: true }),      // party says "no more evidence"
+  providerReadyAt: timestamp('provider_ready_at', { withTimezone: true }),
+  // Lease: a judge worker owns the case until lease_until; an expired lease can be taken over.
+  leaseOwner: text('lease_owner'),
+  leaseUntil: timestamp('lease_until', { withTimezone: true }),
+  manifestHash: text('manifest_hash'),                                // hash of the exact inputs judged
+  clientPct: integer('client_pct'),                                   // panel median
+  reasoningHash: text('reasoning_hash').references(() => opinions.reasoningHash),
+  verdictValidUntil: timestamp('verdict_valid_until', { withTimezone: true }),
+  attempts: integer('attempts').notNull().default(0),
+  lastError: text('last_error'),
+  rulingTx: text('ruling_tx'),
+  ruledAt: timestamp('ruled_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.agreementId, t.round] }),
+  index('cases_status_deadline').on(t.status, t.evidenceDeadline),
+  check('cases_round', sql`${t.round} in (1, 2)`),
+  check('cases_client_pct', sql`${t.clientPct} between 0 and 100`),
+  check('cases_status', sql`${t.status} in ('waiting_evidence','ready','judging','opinion_stored','verdict_queued','ruled','failed','obsolete')`),
+]);
+
+// One row per model call, kept forever: the audit trail behind every ruling.
+export const judgeRuns = app.table('judge_runs', {
+  id: text('id').primaryKey(),                                        // ulid
+  agreementId: bigint('agreement_id', { mode: 'bigint' }).notNull(),
+  round: integer('round').notNull(),
+  role: text('role', { enum: ['panel', 'chair'] }).notNull(),
+  seat: integer('seat').notNull(),                                    // panel seat 0..n-1; chair = 0
+  attempt: integer('attempt').notNull(),                              // case attempt this run belongs to
+  model: text('model').notNull(),
+  promptVersion: text('prompt_version').notNull(),
+  manifestHash: text('manifest_hash').notNull(),
+  status: text('status', { enum: ['ok', 'invalid', 'error'] }).notNull(),
+  clientPct: integer('client_pct'),                                   // set when status = ok and role = panel
+  output: jsonb('output'),                                            // parsed, validated output
+  rawText: text('raw_text'),                                          // what the model returned, for debugging
+  error: text('error'),
+  inputTokens: integer('input_tokens'),
+  outputTokens: integer('output_tokens'),
+  latencyMs: integer('latency_ms'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  foreignKey({ columns: [t.agreementId, t.round], foreignColumns: [cases.agreementId, cases.round] }),
+  index('judge_runs_case').on(t.agreementId, t.round, t.attempt),
+  check('judge_runs_client_pct', sql`${t.clientPct} between 0 and 100`),
+]);
 
 // Where each change-feed consumer is up to in chain.agreement_event, ordered by (block, log index).
 export const feedCursor = app.table('feed_cursor', {
