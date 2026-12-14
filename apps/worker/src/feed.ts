@@ -1,14 +1,15 @@
 // Change feed: turns indexed chain events into app-state updates.
 //
 //   chain.agreement_event (written by Ponder)  ──►  this consumer  ──►  app.offers / app.evidence / app.cases
+//   chain.nonce_cancel                         ──►  offers the provider withdrew on chain become `cancelled`
 //
 // One transaction per batch: take an advisory lock, read events after the saved cursor
 // (only those FEED_CONFIRMATIONS blocks deep), apply them, move the cursor. A crash mid-batch
 // rolls everything back and the batch is redone; every handler is idempotent anyway.
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { parseAbi, type Address, type PublicClient } from 'viem';
+import type { Address, PublicClient } from 'viem';
 import {
-  OPEN_CASE_STATUSES, cases, chainAgreement, chainAgreementEvent, evidence, feedCursor, offers, openCase, transitionCase,
+  OPEN_CASE_STATUSES, cases, chainAgreement, chainAgreementEvent, chainNonceCancel, evidence, feedCursor, offers, openCase, transitionCase,
   type Db,
 } from '@repo/db';
 import { log } from './log.js';
@@ -17,8 +18,6 @@ export const CURSOR = 'app-state';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Event = typeof chainAgreementEvent.$inferSelect;
-
-const vaultAbi = parseAbi(['function usedNonce(address provider, uint256 nonce) view returns (bool)']);
 
 export interface FeedDeps {
   db: Db;
@@ -31,7 +30,7 @@ export interface FeedDeps {
 
 /** Processes one batch. Returns how many events were applied (0 = caught up, or another worker holds the lock). */
 export async function processBatch(d: FeedDeps): Promise<number> {
-  const head = await d.client.getBlockNumber();
+  const head = await d.client.getBlockNumber({ cacheTime: 0 });   // viem caches the head for 4s by default
   const safeBlock = head - BigInt(d.confirmations);
   if (safeBlock < 0n) return 0;
 
@@ -40,6 +39,8 @@ export async function processBatch(d: FeedDeps): Promise<number> {
       sql`select pg_try_advisory_xact_lock(hashtext(${'tribunal:feed:' + CURSOR})) as locked`,
     ).then((r) => r.rows as [{ locked: boolean }]);
     if (!locked) return 0;
+
+    await syncCancelledOffers(tx, safeBlock);
 
     const [cur] = await tx.select().from(feedCursor).where(eq(feedCursor.name, CURSOR)).limit(1);
     const after = cur ?? { blockNumber: -1n, logIndex: -1 };
@@ -75,10 +76,23 @@ export async function processBatch(d: FeedDeps): Promise<number> {
 }
 
 /**
- * AgreementCreated -> the offer it came from becomes `funded`.
- * The event has no nonce, so match on (provider, client, amount, deadline, termsHash). If several open
- * offers are identical except for the nonce, ask the vault which nonces were actually used.
+ * Offers whose nonce the provider cancelled on chain (and deep enough) become `cancelled`. Set-based and
+ * idempotent, so it needs no cursor: it runs every batch and only touches offers still `open`.
  */
+async function syncCancelledOffers(tx: Tx, safeBlock: bigint) {
+  const done = await tx.update(offers).set({ status: 'cancelled' })
+    .from(chainNonceCancel)
+    .where(and(
+      eq(offers.status, 'open'),
+      eq(offers.provider, chainNonceCancel.provider),
+      sql`${offers.nonce} = ${chainNonceCancel.nonce}::text`,
+      sql`${chainNonceCancel.blockNumber} <= ${safeBlock}`,
+    ))
+    .returning({ id: offers.id });
+  for (const o of done) log.info('offer cancelled on chain', { offerId: o.id });
+}
+
+/** AgreementCreated -> the offer with that (provider, nonce) becomes `funded`. The pair is unique on chain. */
 async function onCreated(tx: Tx, d: FeedDeps, e: Event) {
   const [a] = await tx.select().from(chainAgreement).where(eq(chainAgreement.id, e.agreementId)).limit(1);
   if (!a) { log.warn('Created event without agreement row', { agreementId: e.agreementId }); return; }
@@ -87,25 +101,16 @@ async function onCreated(tx: Tx, d: FeedDeps, e: Event) {
   const [linked] = await tx.select({ id: offers.id }).from(offers).where(eq(offers.agreementId, a.id)).limit(1);
   if (linked) return;
 
-  const candidates = await tx.select().from(offers).where(and(
-    eq(offers.provider, a.provider),
-    eq(offers.client, a.client),
-    eq(offers.amount, a.amount),
-    eq(offers.deadline, new Date(a.deadline * 1000)),
-    eq(offers.termsHash, a.termsHash),
-    isNull(offers.agreementId),
-  )).orderBy(asc(offers.createdAt));
-
-  let offer = candidates.length === 1 ? candidates[0] : undefined;
-  if (candidates.length > 1) {
-    const used = await Promise.all(candidates.map((o) => d.client.readContract({
-      address: d.vault, abi: vaultAbi, functionName: 'usedNonce', args: [a.provider as Address, BigInt(o.nonce)],
-    })));
-    offer = candidates.find((_, i) => used[i]);
-  }
+  const [offer] = await tx.select().from(offers)
+    .where(and(eq(offers.provider, a.provider), eq(offers.nonce, a.nonce.toString()), isNull(offers.agreementId))).limit(1);
   if (!offer) {
     // Funded with a signature that never went through our API (or the offer was deleted).
-    log.info('agreement has no matching offer', { agreementId: a.id, candidates: candidates.length });
+    log.info('agreement has no matching offer', { agreementId: a.id, nonce: a.nonce });
+    return;
+  }
+  if (offer.client !== a.client || offer.amount !== a.amount || offer.termsHash !== a.termsHash.toLowerCase()) {
+    // Cannot happen with a valid signature (the vault checked these against it); never link a mismatch.
+    log.error('offer does not match the agreement that used its nonce', { offerId: offer.id, agreementId: a.id });
     return;
   }
 

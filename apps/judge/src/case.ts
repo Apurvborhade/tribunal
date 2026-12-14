@@ -4,7 +4,7 @@
 //   + evidence that is committed on chain, by a party, before the evidence deadline,
 //     decrypted and re-hashed (a file that fails either check is excluded, never shown)
 //   + for an appeal: the round-1 opinion whose hash the chain recorded, and each party's written
-//     appeal statement as it stood at the round-2 deadline
+//     appeal statement, if its author committed its hash on chain by the round-2 deadline
 //
 // The manifest lists exactly those inputs (ids, hashes, sizes, decisions; no content) and is hashed
 // canonically. Building the same case twice gives the same manifest hash; every judge run records it.
@@ -56,7 +56,8 @@ export interface CaseManifest {
   excluded: { evidenceId: string; party: Party; reason: string }[];
   appellant: string | null;
   priorOpinionHash: string | null;
-  appealStatements: { party: Party; role: 'appellant' | 'respondent'; sha256: string; chars: number }[];
+  appealStatements: { party: Party; role: 'appellant' | 'respondent'; sha256: string; chars: number; committedTx: string; committedAt: number }[];
+  appealStatementsExcluded: { party: Party; role: 'appellant' | 'respondent'; sha256: string; reason: string }[];
   budget: Budget;
 }
 
@@ -106,7 +107,7 @@ export async function buildCase(d: CaseDeps, agreementId: bigint, round: 1 | 2):
   const partyOf = (addr: string): Party | null => (addr === client ? 'client' : addr === provider ? 'provider' : null);
   // An appeal reviews the round-1 decision on the same record, so round 2 uses the round-1 cutoff:
   // a file committed after that deadline (but before the ruling) cannot be saved up for the appeal.
-  // (The contract only accepts commits while Disputed; revisit if that changes.)
+  // (The contract also accepts commits while Appealed; those anchor appeal statements, not files.)
   let cutoff = c.evidenceDeadline;
   if (round === 2) {
     const [r1case] = await db.select({ d: cases.evidenceDeadline }).from(cases)
@@ -181,20 +182,29 @@ export async function buildCase(d: CaseDeps, agreementId: bigint, round: 1 | 2):
     appellant = ev?.actor?.toLowerCase() ?? null;
   }
 
-  // Appeal statements: one per party, as they stood when the round-2 window closed. The API stops
-  // edits at that deadline; the filter here makes the case the same however late it is built.
+  // Appeal statements: one per party, as they stood when the round-2 window closed, and only if the
+  // author committed that exact text's hash on chain by then (like evidence: the chain proves what was
+  // submitted and when; an edit after the commit needs a new commit). Unanchored ones are listed, not shown.
   const statements: AppealStatement[] = [];
   const statementNotes: CaseManifest['appealStatements'] = [];
+  const statementsExcluded: CaseManifest['appealStatementsExcluded'] = [];
   if (round === 2) {
     const rows = await db.select().from(appealStatements)
       .where(and(eq(appealStatements.agreementId, agreementId), eq(appealStatements.round, 2)));
+    const r2Deadline = Math.floor(c.evidenceDeadline.getTime() / 1000);
     const usable = rows
       .filter((r) => partyOf(r.party) && r.updatedAt.getTime() <= c.evidenceDeadline.getTime())
       .map((r) => ({ r, party: partyOf(r.party)!, role: (r.party === appellant ? 'appellant' : 'respondent') as AppealStatement['role'] }))
       .sort((x, y) => (x.role === y.role ? 0 : x.role === 'appellant' ? -1 : 1));
     for (const u of usable) {
+      const commit = commitFor(u.r.party, u.r.sha256.toLowerCase());
+      if (!commit || commit.at > r2Deadline) {
+        statementsExcluded.push({ party: u.party, role: u.role, sha256: u.r.sha256,
+          reason: commit ? 'committed after the appeal deadline' : 'not committed on chain' });
+        continue;
+      }
       statements.push({ party: u.party, role: u.role, text: u.r.text });
-      statementNotes.push({ party: u.party, role: u.role, sha256: u.r.sha256, chars: u.r.text.length });
+      statementNotes.push({ party: u.party, role: u.role, sha256: u.r.sha256, chars: u.r.text.length, committedTx: commit.tx, committedAt: commit.at });
     }
   }
 
@@ -213,6 +223,7 @@ export async function buildCase(d: CaseDeps, agreementId: bigint, round: 1 | 2):
     appellant,
     priorOpinionHash,
     appealStatements: statementNotes,
+    appealStatementsExcluded: statementsExcluded,
     budget: meter.b,
   };
   if (audit.length) await db.insert(auditLog).values(audit);

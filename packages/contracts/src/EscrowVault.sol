@@ -89,8 +89,11 @@ contract EscrowVault is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         address indexed provider,
         uint128 amount,
         uint48 deadline,
-        bytes32 termsHash
+        bytes32 termsHash,
+        uint256 nonce
     );
+    event NonceCancelled(address indexed provider, uint256 nonce);
+    event CapsChanged(uint128 maxEscrow, uint128 maxTotal);
     event Delivered(uint256 indexed id);
     event DisputeOpened(uint256 indexed id);
     event EvidenceCommitted(uint256 indexed id, address indexed party, bytes32 hash);
@@ -145,7 +148,7 @@ contract EscrowVault is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
             termsHash: termsHash
         });
         totalEscrowed += amount;
-        emit AgreementCreated(id, msg.sender, provider, amount, deadline, termsHash);
+        emit AgreementCreated(id, msg.sender, provider, amount, deadline, termsHash, nonce);
         _collect(amount);
     }
 
@@ -163,6 +166,14 @@ contract EscrowVault is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         );
         if (!SignatureChecker.isValidSignatureNow(provider, digest, sig)) revert BadSignature();
         usedNonce[provider][nonce] = true;
+    }
+
+    /// @notice Withdraw a signed offer before anyone funds it: its nonce can no longer be used.
+    /// An offer is otherwise acceptable until its delivery deadline passes.
+    function cancelNonce(uint256 nonce) external {
+        if (usedNonce[msg.sender][nonce]) revert BadParams(); // already used or cancelled
+        usedNonce[msg.sender][nonce] = true;
+        emit NonceCancelled(msg.sender, nonce);
     }
 
     function _collect(uint128 amount) internal {
@@ -216,10 +227,14 @@ contract EscrowVault is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         emit DisputeOpened(id);
     }
 
+    /// @notice Commit the hash of something a party submitted off chain. While Disputed: evidence for
+    /// round 1. While Appealed: the party's written appeal statement (the court judges appeals on the
+    /// round-1 evidence, so files committed then are not considered). The hash only proves the content
+    /// existed, unchanged, by this time; the court decides what counts.
     function commitEvidence(uint256 id, bytes32 hash) external {
         Agreement storage a = _a[id];
         if (msg.sender != a.client && msg.sender != a.provider) revert NotParty();
-        if (a.state != State.Disputed) revert BadState(a.state);
+        if (a.state != State.Disputed && a.state != State.Appealed) revert BadState(a.state);
         emit EvidenceCommitted(id, msg.sender, hash);
     }
 
@@ -303,6 +318,28 @@ contract EscrowVault is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         claimable[msg.sender] = 0;
         totalClaimable -= amt;
         token.safeTransfer(msg.sender, amt);
+    }
+
+    // ------------------------------------------------------------------ owner
+    // The owner cannot touch escrowed funds or rulings: it can only stop new business and set limits.
+
+    /// @notice Stop new agreements and deliveries. Disputes, rulings, settlements and withdrawals continue,
+    /// so funds already escrowed can always leave.
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    function unpause() external onlyOwner {
+        _unpause();
+    }
+
+    /// @notice Per-agreement and total escrow limits for new agreements. Lowering maxTotal below the
+    /// amount already escrowed is allowed: it only blocks new agreements until enough settle.
+    function setCaps(uint128 _maxEscrow, uint128 _maxTotal) external onlyOwner {
+        if (_maxEscrow == 0 || _maxEscrow > _maxTotal) revert BadParams();
+        maxEscrow = _maxEscrow;
+        maxTotal = _maxTotal;
+        emit CapsChanged(_maxEscrow, _maxTotal);
     }
 
     function getAgreement(uint256 id) external view returns (Agreement memory) {

@@ -14,8 +14,11 @@ contract EscrowVaultTest is BaseTest {
         address indexed provider,
         uint128 amount,
         uint48 deadline,
-        bytes32 termsHash
+        bytes32 termsHash,
+        uint256 nonce
     );
+    event NonceCancelled(address indexed provider, uint256 nonce);
+    event CapsChanged(uint128 maxEscrow, uint128 maxTotal);
     event Settled(uint256 indexed id, uint256 toClient, uint256 toProvider, EscrowVault.Reason reason);
     event PayoutDeferred(address indexed to, uint256 amount);
     event EvidenceCommitted(uint256 indexed id, address indexed party, bytes32 hash);
@@ -52,7 +55,7 @@ contract EscrowVaultTest is BaseTest {
         bytes memory sig = _acceptSig(providerPk, client, provider, AMOUNT, deadline, TERMS, 7);
 
         vm.expectEmit(address(vault));
-        emit AgreementCreated(1, client, provider, AMOUNT, deadline, TERMS);
+        emit AgreementCreated(1, client, provider, AMOUNT, deadline, TERMS, 7);
         vm.prank(client);
         uint256 id = vault.createAgreement(provider, AMOUNT, deadline, TERMS, 7, sig);
 
@@ -439,6 +442,143 @@ contract EscrowVaultTest is BaseTest {
         vm.prank(stranger);
         vm.expectRevert(EscrowVault.NotParty.selector);
         vault.commitEvidence(id, bytes32(0));
+    }
+
+    function test_commitEvidence_whileAppealed() public {
+        uint256 id = _createDisputed(AMOUNT);
+        _rule(id, 1, 30);
+        // Ruled: closed until someone appeals.
+        vm.prank(client);
+        vm.expectRevert(abi.encodeWithSelector(EscrowVault.BadState.selector, EscrowVault.State.Ruled));
+        vault.commitEvidence(id, bytes32(uint256(3)));
+
+        _appeal(id, provider);
+        vm.expectEmit(address(vault));
+        emit EvidenceCommitted(id, provider, bytes32(uint256(4)));
+        vm.prank(provider);
+        vault.commitEvidence(id, bytes32(uint256(4)));
+        vm.prank(client);
+        vault.commitEvidence(id, bytes32(uint256(5)));
+
+        vm.prank(stranger);
+        vm.expectRevert(EscrowVault.NotParty.selector);
+        vault.commitEvidence(id, bytes32(uint256(6)));
+
+        _rule(id, 2, 40); // settles
+        vm.prank(client);
+        vm.expectRevert(abi.encodeWithSelector(EscrowVault.BadState.selector, EscrowVault.State.Resolved));
+        vault.commitEvidence(id, bytes32(uint256(7)));
+    }
+
+    // =================================================================== cancelNonce
+
+    function test_cancelNonce_blocksTheOffer() public {
+        uint48 deadline = uint48(block.timestamp + 30 days);
+        bytes memory sig = _acceptSig(providerPk, client, provider, AMOUNT, deadline, TERMS, 42);
+        _fund(client, AMOUNT + _fee(AMOUNT));
+
+        vm.expectEmit(address(vault));
+        emit NonceCancelled(provider, 42);
+        vm.prank(provider);
+        vault.cancelNonce(42);
+        assertTrue(vault.usedNonce(provider, 42));
+
+        vm.prank(client);
+        vm.expectRevert(EscrowVault.BadParams.selector);
+        vault.createAgreement(provider, AMOUNT, deadline, TERMS, 42, sig);
+    }
+
+    function test_cancelNonce_onlyOwnNonces_andNotTwice() public {
+        // A stranger "cancelling" nonce 42 only burns the stranger's own nonce 42.
+        vm.prank(stranger);
+        vault.cancelNonce(42);
+        assertTrue(vault.usedNonce(stranger, 42));
+        assertFalse(vault.usedNonce(provider, 42));
+
+        vm.prank(provider);
+        vault.cancelNonce(42);
+        vm.prank(provider);
+        vm.expectRevert(EscrowVault.BadParams.selector);
+        vault.cancelNonce(42);
+    }
+
+    function test_cancelNonce_afterUseReverts() public {
+        uint256 n = nextNonce;
+        _create();
+        vm.prank(provider);
+        vm.expectRevert(EscrowVault.BadParams.selector);
+        vault.cancelNonce(n);
+    }
+
+    // =================================================================== owner: pause and caps
+
+    function test_pause_stopsNewBusinessOnly() public {
+        uint256 disputed = _createDisputed(AMOUNT);
+        uint256 funded = _create();
+
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSignature("OwnableUnauthorizedAccount(address)", stranger));
+        vault.pause();
+
+        vm.prank(owner);
+        vault.pause();
+        assertTrue(vault.paused());
+
+        // New agreements and deliveries stop.
+        uint48 deadline = uint48(block.timestamp + 30 days);
+        bytes memory sig = _acceptSig(providerPk, client, provider, AMOUNT, deadline, TERMS, 99);
+        _fund(client, AMOUNT + _fee(AMOUNT));
+        vm.prank(client);
+        vm.expectRevert(abi.encodeWithSignature("EnforcedPause()"));
+        vault.createAgreement(provider, AMOUNT, deadline, TERMS, 99, sig);
+        vm.prank(provider);
+        vm.expectRevert(abi.encodeWithSignature("EnforcedPause()"));
+        vault.markDelivered(funded);
+
+        // Money already escrowed can still leave: evidence, rulings, release.
+        vm.prank(client);
+        vault.commitEvidence(disputed, bytes32(uint256(1)));
+        _rule(disputed, 1, 50);
+        vm.prank(client);
+        vault.release(funded);
+        assertEq(uint8(_state(funded)), uint8(EscrowVault.State.Resolved));
+
+        vm.prank(owner);
+        vault.unpause();
+        vm.prank(client);
+        vault.createAgreement(provider, AMOUNT, deadline, TERMS, 99, sig);
+    }
+
+    function test_setCaps() public {
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSignature("OwnableUnauthorizedAccount(address)", stranger));
+        vault.setCaps(1, 1);
+
+        vm.startPrank(owner);
+        vm.expectRevert(EscrowVault.BadParams.selector);
+        vault.setCaps(0, 10);
+        vm.expectRevert(EscrowVault.BadParams.selector);
+        vault.setCaps(11, 10);
+
+        vm.expectEmit(address(vault));
+        emit CapsChanged(AMOUNT, AMOUNT);
+        vault.setCaps(AMOUNT, AMOUNT);
+        vm.stopPrank();
+        assertEq(vault.maxEscrow(), AMOUNT);
+        assertEq(vault.maxTotal(), AMOUNT);
+
+        _create(); // uses the whole total
+        uint48 deadline = uint48(block.timestamp + 30 days);
+        bytes memory sig = _acceptSig(providerPk, client, provider, 1, deadline, TERMS, 77);
+        _fund(client, 1);
+        vm.prank(client);
+        vm.expectRevert(EscrowVault.CapExceeded.selector);
+        vault.createAgreement(provider, 1, deadline, TERMS, 77, sig);
+
+        vm.prank(owner);
+        vault.setCaps(AMOUNT, AMOUNT + 1); // raise the total: fits now
+        vm.prank(client);
+        vault.createAgreement(provider, 1, deadline, TERMS, 77, sig);
     }
 
     // =================================================================== recordRuling / settleRuling

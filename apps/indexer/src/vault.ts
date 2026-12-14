@@ -41,6 +41,7 @@ ponder.on("EscrowVault:AgreementCreated", async ({ event, context }) => {
     amount: event.args.amount,
     deadline: Number(event.args.deadline),
     termsHash: event.args.termsHash,
+    nonce: event.args.nonce,
     state: "Funded",
     stateAt: Number(event.block.timestamp),
     createdBlock: event.block.number,
@@ -50,7 +51,19 @@ ponder.on("EscrowVault:AgreementCreated", async ({ event, context }) => {
     amount: event.args.amount.toString(),
     deadline: Number(event.args.deadline),
     termsHash: event.args.termsHash,
+    nonce: event.args.nonce.toString(),
   });
+});
+
+ponder.on("EscrowVault:NonceCancelled", async ({ event, context }) => {
+  await context.db.insert(schema.nonceCancel).values({
+    id: `${event.args.provider.toLowerCase()}:${event.args.nonce}`,
+    provider: event.args.provider,
+    nonce: event.args.nonce,
+    at: Number(event.block.timestamp),
+    blockNumber: event.block.number,
+    tx: event.transaction.hash,
+  }).onConflictDoNothing();
 });
 
 ponder.on("EscrowVault:Delivered", async ({ event, context }) => {

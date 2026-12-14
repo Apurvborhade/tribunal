@@ -1,6 +1,6 @@
 // Change feed (apps/worker) against the local stack. Run the worker(s) with FEED_CONFIRMATIONS=3.
-// Checks: offers become funded (incl. identical-offer disambiguation), evidence becomes committed,
-// confirmations are respected, orphan commits are ignored.
+// Checks: offers become funded (matched exactly by provider + nonce), cancelled offers become cancelled,
+// evidence becomes committed, confirmations are respected, orphan commits are ignored.
 import { keccak256, toBytes, type Hex } from 'viem';
 import pg from 'pg';
 import { acceptDomain, acceptTypes } from '@repo/contracts';
@@ -53,6 +53,28 @@ await mine(3);
 await waitFor(async () => (await offerRow(oB.id)).status === 'funded', 'offer B funded');
 expect(BigInt((await offerRow(oB.id)).agreement_id) === aB, 'identical offers: the one whose nonce was used is linked');
 expect((await offerRow(oA.id)).status === 'open', 'identical offers: the other stays open');
+
+// ---- 2b. the provider withdraws the open offer A on chain
+const stranger = await c.call('POST', `/offers/${oA.id}/cancel`);
+expect(stranger.status === 404, 'only the provider can cancel (404 for the client)');
+const cx = await p.call('POST', `/offers/${oA.id}/cancel`);
+expect(cx.status === 200 && cx.json.tx.function === 'cancelNonce(uint256)' && cx.json.tx.args[0] === oA.nonce, 'cancel returns the cancelNonce transaction');
+await send(providerAcct, VAULT, vaultAbi, 'cancelNonce', [BigInt(cx.json.tx.args[0])]);
+expect((await offerRow(oA.id)).status === 'open', 'not cancelled before 3 confirmations');
+await mine(3);
+await waitFor(async () => (await offerRow(oA.id)).status === 'cancelled', 'offer A cancelled');
+expect((await c.call('GET', `/offers/${oA.id}`)).json.status === 'cancelled', 'GET /offers/:id shows cancelled');
+const again = await p.call('POST', `/offers/${oA.id}/cancel`);
+expect(again.status === 409 && again.json.error === 'offer_not_open', 'cancelling twice: 409 offer_not_open');
+const fundCancelled = await pub.simulateContract({ account: clientAcct, address: VAULT, abi: vaultAbi, functionName: 'createAgreement',
+  args: [providerAcct.address, 500n, deadline, t.termsHash, BigInt(oA.nonce), (await c.call('GET', `/offers/${oA.id}`)).json.signature] }).then(() => 'ok', () => 'reverted');
+expect(fundCancelled === 'reverted', 'the chain refuses to fund the cancelled offer');
+const reuse = await makeOffer(BigInt(oA.nonce));
+expect(reuse.error === 'offer_conflict', 'a used or cancelled nonce cannot be offered again (409)');
+const burnt = 900_000_000n + BigInt(Date.now() % 1_000_000);
+await send(providerAcct, VAULT, vaultAbi, 'cancelNonce', [burnt]);
+const preCancelled = await makeOffer(burnt);
+expect(preCancelled.error === 'offer_conflict', 'a nonce cancelled before it was offered is refused (409)');
 
 // ---- 3. evidence committed
 await send(providerAcct, VAULT, vaultAbi, 'markDelivered', [a1]);

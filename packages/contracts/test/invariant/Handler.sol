@@ -16,6 +16,7 @@ contract Handler is Test {
     AppealCourt public immutable court;
     MockUSDC public immutable usdc;
     uint256 internal immutable signerPk;
+    address internal immutable owner;
 
     address[] internal clients;
     address[] internal providers;
@@ -36,7 +37,15 @@ contract Handler is Test {
         _;
     }
 
-    constructor(EscrowVault _vault, VerdictExecutor _exec, AppealCourt _court, MockUSDC _usdc, uint256 _signerPk) {
+    constructor(
+        EscrowVault _vault,
+        VerdictExecutor _exec,
+        AppealCourt _court,
+        MockUSDC _usdc,
+        uint256 _signerPk,
+        address _owner
+    ) {
+        owner = _owner;
         vault = _vault;
         exec = _exec;
         court = _court;
@@ -109,7 +118,8 @@ contract Handler is Test {
     {
         address c = clients[cSeed % clients.length];
         uint256 pi = pSeed % providers.length;
-        if (usdc.blacklisted(c)) return;
+        if (usdc.blacklisted(c) || vault.paused()) return;
+        if (vault.totalEscrowed() >= vault.maxTotal()) return; // caps may have been lowered below what is escrowed
 
         uint256 room = vault.maxTotal() - vault.totalEscrowed();
         uint256 cap = room < vault.maxEscrow() ? room : vault.maxEscrow();
@@ -132,11 +142,12 @@ contract Handler is Test {
 
         ids.push(id);
         ghost_deposited += amount;
+        assertLe(vault.totalEscrowed(), vault.maxTotal(), "a new agreement went over the cap");
     }
 
     function markDelivered(uint256 seed) external count("markDelivered") {
         (uint256 id, EscrowVault.Agreement memory a, bool ok) = _pick(seed, _bit(EscrowVault.State.Funded));
-        if (!ok || a.state != EscrowVault.State.Funded) return;
+        if (!ok || a.state != EscrowVault.State.Funded || vault.paused()) return;
         vm.prank(a.provider);
         vault.markDelivered(id);
     }
@@ -253,6 +264,27 @@ contract Handler is Test {
     function toggleBlacklist(uint256 seed) external count("toggleBlacklist") {
         address who = actorList[seed % actorList.length];
         usdc.setBlacklisted(who, !usdc.blacklisted(who));
+    }
+
+    // Owner actions: none of them may break solvency or accounting.
+    function togglePause() external count("togglePause") {
+        bool paused = vault.paused();
+        vm.prank(owner); // applies to the next call only, so read state first
+        if (paused) vault.unpause();
+        else vault.pause();
+    }
+
+    function setCaps(uint128 maxEscrow, uint128 maxTotal) external count("setCaps") {
+        maxEscrow = uint128(bound(maxEscrow, 1, 1_000_000e6));
+        maxTotal = uint128(bound(maxTotal, maxEscrow, 10_000_000e6));
+        vm.prank(owner);
+        vault.setCaps(maxEscrow, maxTotal);
+    }
+
+    /// A provider withdraws an offer it signed but nobody funded.
+    function cancelOffer(uint256 pSeed) external count("cancelOffer") {
+        vm.prank(providers[pSeed % providers.length]);
+        vault.cancelNonce(nonce++);
     }
 
     function warp(uint256 secs) external count("warp") {

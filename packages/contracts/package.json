@@ -10,7 +10,8 @@
     "test:ts": "tsx --test ts/*.test.ts",
     "vectors": "tsx ts/gen-vectors.ts",
     "check-types": "tsc --noEmit",
-    "test": "tsx --test ts/*.test.ts && forge test"
+    "test": "tsx --test ts/*.test.ts && forge test",
+    "abis": "tsx ts/gen-abis.ts"
   },
   "dependencies": {
     "viem": "2.58.13"

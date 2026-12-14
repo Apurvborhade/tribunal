@@ -22,6 +22,7 @@ export const chainAgreement = chain.table('agreement', {
   amount: u256('amount').notNull(),
   deadline: integer('deadline').notNull(),           // unix seconds
   termsHash: text('terms_hash').notNull(),
+  nonce: u256('nonce').notNull(),
   state: text('state', { enum: AGREEMENT_STATES }).notNull(),
   stateAt: integer('state_at').notNull(),
   clientPct: integer('client_pct'),
@@ -60,5 +61,14 @@ export const chainEvidenceCommit = chain.table('evidence_commit', {
   party: text('party').notNull(),
   hash: text('hash').notNull(),
   at: integer('at').notNull(),
+  tx: text('tx').notNull(),
+});
+
+export const chainNonceCancel = chain.table('nonce_cancel', {
+  id: text('id').primaryKey(),
+  provider: text('provider').notNull(),
+  nonce: u256('nonce').notNull(),
+  at: integer('at').notNull(),
+  blockNumber: u256('block_number').notNull(),
   tx: text('tx').notNull(),
 });

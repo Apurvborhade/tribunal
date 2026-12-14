@@ -84,4 +84,4 @@ Afterwards, drop the local chain data (and the feed position that points into it
 `docker exec drizzle-postgres psql -U postgres -c 'DROP SCHEMA chain CASCADE' -c 'DELETE FROM app.feed_cursor'`.
 
 Stopping: `tsx` and `ponder` start a child `node` process; stop those too, not just the wrapper.
-On a fresh chain the scripts together fund exactly 4000 base units, the local `maxTotal`; restart Anvil to rerun them.
+The local deploy uses the script defaults (MAX_ESCROW 1,000 USDC, MAX_TOTAL 100,000 USDC); set `MAX_ESCROW` / `MAX_TOTAL` / `FEE_BPS` to change them.

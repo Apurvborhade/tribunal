@@ -8,6 +8,7 @@ export const agreement = onchainTable('agreement', (t) => ({
   amount: t.bigint().notNull(),
   deadline: t.integer().notNull(),
   termsHash: t.hex().notNull(),
+  nonce: t.bigint().notNull(),          // the provider's offer nonce this agreement used
   state: t.text().notNull(),            // Funded | Delivered | Disputed | Ruled | Appealed | Resolved
   stateAt: t.integer().notNull(),
   clientPct: t.integer(),               // latest ruling split, if any
@@ -50,3 +51,13 @@ export const evidenceCommit = onchainTable('evidence_commit', (t) => ({
   at: t.integer().notNull(),
   tx: t.hex().notNull(),
 }), (t) => ({ byAgreement: index().on(t.agreementId), byHash: index().on(t.hash) }));
+
+// Offers a provider withdrew on chain (EscrowVault.cancelNonce): the nonce can no longer be funded.
+export const nonceCancel = onchainTable('nonce_cancel', (t) => ({
+  id: t.text().primaryKey(),            // `${provider}:${nonce}`
+  provider: t.hex().notNull(),
+  nonce: t.bigint().notNull(),
+  at: t.integer().notNull(),
+  blockNumber: t.bigint().notNull(),
+  tx: t.hex().notNull(),
+}), (t) => ({ byProvider: index().on(t.provider) }));

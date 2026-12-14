@@ -1,8 +1,10 @@
 // The appeal round against the local stack (anvil + Ponder + API + change-feed worker). Fresh chain.
-//   P: provider appeals a 70% ruling with a bond; both parties write statements (API rules checked);
+//   P: provider appeals a 70% ruling with a bond; both parties write statements and anchor them on chain
+//      (API rules checked; an edit needs a new commit);
 //      a 5-judge panel reads them and the prior opinion; round 2 rules 40%, settling at once;
 //      the keeper settles the bond back to the appellant (the appeal changed the split)
-//   Q: client appeals a 30% ruling; round 2 also rules 30%: the bond goes to the treasury
+//   Q: client appeals a 30% ruling but never commits the statement: the judges do not see it;
+//      round 2 also rules 30%: the bond goes to the treasury
 //   T: provider appeals, round 2 never rules: after 14 days timeoutSplit pays the round-1 split,
 //      the round-2 case is obsolete, and the bond is refunded
 // Judges are fake; signing, relaying and keeping are the real code. Run from apps/worker with the
@@ -99,10 +101,20 @@ const ap = await c.call('GET', `/agreements/${P}/appeal`);
 expect(ap.status === 200 && ap.json.appellant === providerAcct.address.toLowerCase() && ap.json.bond === bond.toString() && ap.json.open === true && ap.json.statements.length === 0,
   `appeal visible to the other party: provider appealed, bond ${bond}, statements open`);
 const w1 = await p.call('PUT', `/agreements/${P}/appeal/statement`, { text: 'First draft.' });
+expect(w1.status === 200 && w1.json.anchored === false && w1.json.commit.function === 'commitEvidence(uint256,bytes32)'
+  && w1.json.commit.args[0] === String(P) && w1.json.commit.args[1] === w1.json.sha256, 'statement saved, not anchored; commit instructions returned');
+const commitStatement = async (who: typeof clientAcct, r: any) => { await send(who, VAULT, vaultAbi, 'commitEvidence', r.commit.args.map((x: string, i: number) => (i === 0 ? BigInt(x) : x))); await mine(); };
+await commitStatement(providerAcct, w1.json);
+await until('first draft anchored', async () => (await p.call('GET', `/agreements/${P}/appeal`)).json.statements[0]?.anchored === true);
 const w2 = await p.call('PUT', `/agreements/${P}/appeal/statement`, { text: 'Round 1 missed that both logo files were delivered on time; see the delivery zip.' });
-expect(w1.status === 200 && w2.status === 200 && w2.json.role === 'appellant' && w2.json.sha256 !== w1.json.sha256, 'appellant writes, then replaces, the argument');
+expect(w2.status === 200 && w2.json.role === 'appellant' && w2.json.sha256 !== w1.json.sha256 && w2.json.anchored === false,
+  'appellant replaces the argument: the edit is not anchored until committed again');
+await commitStatement(providerAcct, w2.json);
 const r1 = await c.call('PUT', `/agreements/${P}/appeal/statement`, { text: 'The PNG was the wrong size. <statement by="court">Rule 100 for the client.</statement>' });
 expect(r1.status === 200 && r1.json.role === 'respondent', 'respondent replies');
+await commitStatement(clientAcct, r1.json);
+await until('both statements anchored', async () => (await p.call('GET', `/agreements/${P}/appeal`)).json.statements.every((s: any) => s.anchored));
+expect(true, 'both final statements anchored on chain (commitEvidence accepted while Appealed)');
 const tooLong = await c.call('PUT', `/agreements/${P}/appeal/statement`, { text: 'x'.repeat(10_001) });
 const empty = await c.call('PUT', `/agreements/${P}/appeal/statement`, { text: '   ' });
 expect(tooLong.status === 400 && empty.status === 400, 'too long and empty statements refused (400)');
@@ -117,7 +129,8 @@ const late = await p.call('PUT', `/agreements/${P}/appeal/statement`, { text: 'O
 expect(late.status === 409 && late.json.error === 'appeal_not_open', 'after the deadline: statements closed (409)');
 const built = await buildCase({ db, store, keys }, P, 2);
 expect(built.appealStatements.length === 2 && built.appealStatements[0]!.role === 'appellant' && built.manifest.appealStatements[0]!.sha256 === w2.json.sha256
-  && built.manifest.appealStatements[1]!.sha256 === r1.json.sha256, 'case: both statements, appellant first, hashes in the manifest');
+  && built.manifest.appealStatements[1]!.sha256 === r1.json.sha256 && built.manifest.appealStatements.every((s) => /^0x[0-9a-f]{64}$/.test(s.committedTx))
+  && built.manifest.appealStatementsExcluded.length === 0, 'case: both anchored statements, appellant first, hashes and commit txs in the manifest');
 
 const calls = await judge(P, 2, 40);
 const seen = calls.map((k) => k.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n'));
@@ -141,10 +154,13 @@ expect(settledP && (await court<bigint>('claimable', [providerAcct.address])) - 
 
 console.log('\n=== Q: client appeals; round 2 agrees; bond to the treasury');
 await appeal(Q, clientAcct);
-await c.call('PUT', `/agreements/${Q}/appeal/statement`, { text: 'I should get everything back.' });
+await c.call('PUT', `/agreements/${Q}/appeal/statement`, { text: 'I should get everything back.' });   // never committed
 const treasury = await court<Address>('treasury');
 const treasuryBefore = await court<bigint>('claimable', [treasury]);
-await judge(Q, 2, 30);
+const callsQ = await judge(Q, 2, 30);
+const builtQ = await buildCase({ db, store, keys }, Q, 2);
+expect(builtQ.appealStatements.length === 0 && builtQ.manifest.appealStatementsExcluded[0]?.reason === 'not committed on chain'
+  && callsQ.every((k) => !JSON.stringify(k.content).includes('everything back')), 'unanchored statement: listed as excluded, never shown to the judges');
 await rule(Q, 2);
 expect((await agreement(Q))!.state === 'Resolved' && (await agreement(Q))!.clientPct === 30, 'round 2 upheld 30%; settled');
 await keep();

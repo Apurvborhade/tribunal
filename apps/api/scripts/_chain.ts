@@ -21,6 +21,8 @@ export const vaultAbi = parseAbi([
   'function markDelivered(uint256 id)',
   'function openDispute(uint256 id)',
   'function commitEvidence(uint256 id, bytes32 hash)',
+  'function cancelNonce(uint256 nonce)',
+  'function usedNonce(address provider, uint256 nonce) view returns (bool)',
   'function nextId() view returns (uint256)',
 ]);
 const usdcAbi = parseAbi(['function mint(address,uint256)', 'function approve(address,uint256) returns (bool)']);
@@ -47,7 +49,7 @@ export async function createAgreements(p: ReturnType<typeof apiClient>, c: Retur
   await send(clientAcct, USDC, usdcAbi, 'approve', [VAULT, 1_000_000n]);
   const ids: bigint[] = [];
   for (let i = 0; i < n; i++) {
-    // Tiny amounts: Deploy.s.sol sets maxTotal = 4000 base units.
+    // Tiny amounts (base units): plenty of room under the local caps.
     const offer = { client: clientAcct.address, amount: '500', deadline: Math.floor(Date.now() / 1000) + 86400,
       termsHash: t.termsHash as Hex, nonce: String(Date.now() * 10 + i) };
     const signature = await providerAcct.signTypedData({

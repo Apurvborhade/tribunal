@@ -10,28 +10,49 @@ import {AppealCourt} from "../src/AppealCourt.sol";
 import {IEscrowVault} from "../src/interfaces/IEscrowVault.sol";
 
 contract Deploy is Script {
+    struct Config {
+        address usdc;
+        address owner;
+        address treasury;
+        address signer;
+        // Limits in USDC base units (6 decimals). Defaults suit a testnet; set them on purpose for mainnet.
+        // The owner can change the caps later with setCaps (the fee is fixed at deploy).
+        uint128 maxEscrow;
+        uint128 maxTotal;
+        uint16 feeBps;
+    }
+
+    function config() internal view returns (Config memory c) {
+        c.usdc = vm.envAddress("USDC");
+        c.owner = vm.envAddress("OWNER");
+        c.treasury = vm.envAddress("TREASURY");
+        c.signer = vm.envAddress("VERDICT_SIGNER");
+        c.maxEscrow = uint128(vm.envOr("MAX_ESCROW", uint256(1_000e6))); // 1,000 USDC per agreement
+        c.maxTotal = uint128(vm.envOr("MAX_TOTAL", uint256(100_000e6))); // 100,000 USDC in total
+        c.feeBps = uint16(vm.envOr("FEE_BPS", uint256(20))); // 0.2%
+        require(c.maxEscrow > 0 && c.maxEscrow <= c.maxTotal, "bad caps");
+    }
+
     function run() external {
-        address usdc = vm.envAddress("USDC");
-        address owner = vm.envAddress("OWNER");
-        address treasury = vm.envAddress("TREASURY");
-        address signer = vm.envAddress("VERDICT_SIGNER");
-
+        Config memory c = config();
         vm.startBroadcast();
-
-        address deployer = msg.sender;
-        uint64 n = vm.getNonce(deployer);
-
-        address predictedVault = vm.computeCreateAddress(deployer, n + 2);
-
-        VerdictExecutor exec = new VerdictExecutor(address(IEscrowVault(predictedVault)), signer, owner);
-        AppealCourt court = new AppealCourt(IERC20(usdc), IEscrowVault(predictedVault), treasury, owner);
-        EscrowVault vault =
-            new EscrowVault(IERC20(usdc), treasury, address(exec), address(court), 20, 5e6, 4000, owner);
+        // The executor and court need the vault's address, and the vault needs theirs: predict it.
+        address predictedVault = vm.computeCreateAddress(msg.sender, vm.getNonce(msg.sender) + 2);
+        VerdictExecutor exec = new VerdictExecutor(predictedVault, c.signer, c.owner);
+        AppealCourt court = new AppealCourt(IERC20(c.usdc), IEscrowVault(predictedVault), c.treasury, c.owner);
+        EscrowVault vault = deployVault(c, address(exec), address(court));
         require(address(vault) == predictedVault, "address prediction failed");
         vm.stopBroadcast();
+
         console2.log("executor", address(exec));
         console2.log("court", address(court));
         console2.log("vault", address(vault));
         console2.log("block", block.number);
+        console2.log("maxEscrow", c.maxEscrow);
+        console2.log("maxTotal", c.maxTotal);
+    }
+
+    function deployVault(Config memory c, address exec, address court) internal returns (EscrowVault) {
+        return new EscrowVault(IERC20(c.usdc), c.treasury, exec, court, c.feeBps, c.maxEscrow, c.maxTotal, c.owner);
     }
 }

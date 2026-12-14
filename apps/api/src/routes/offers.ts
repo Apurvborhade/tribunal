@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import { parseAbi } from 'viem';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { ulid } from 'ulid';
 import type { Address as Addr, Hex as HexT } from 'viem';
@@ -10,7 +11,9 @@ import { ErrorCode, HttpError } from '@repo/shared';
 import { db, publicClient } from '../lib/context.js';
 import { Address, Bytes32, Hex, UIntString } from '../lib/schemas.js';
 import { requireSession } from '../lib/session.js';
-import { offerCap } from '../lib/vault.js';
+import { getVaultParams, offerCap } from '../lib/vault.js';
+
+const nonceAbi = parseAbi(['function usedNonce(address provider, uint256 nonce) view returns (bool)']);
 
 const UINT256_MAX = (1n << 256n) - 1n;
 const MIN_DEADLINE_SECONDS = 60 * 60;              // at least 1 hour of work time
@@ -97,6 +100,10 @@ export const offerRoutes: FastifyPluginAsyncZod = async (app) => {
     if (b.deadline < nowSec + MIN_DEADLINE_SECONDS) throw bad('deadline must be at least 1 hour from now');
     if (b.deadline > nowSec + MAX_DEADLINE_SECONDS) throw bad('deadline must be within 1 year');
 
+    if ((await getVaultParams()).paused) throw new HttpError(503, ErrorCode.vault_paused, 'New agreements are paused; try again later');
+    const used = await publicClient.readContract({ address: env.ESCROW_VAULT_ADDRESS as Addr, abi: nonceAbi, functionName: 'usedNonce', args: [provider, nonce] });
+    if (used) throw new HttpError(409, ErrorCode.offer_conflict, 'This nonce was already used or cancelled on chain');
+
     const expiresAtSec = Math.min(b.expiresAt ?? nowSec + DEFAULT_LINK_TTL_SECONDS, b.deadline);
     if (expiresAtSec <= nowSec) throw bad('expiresAt must be in the future');
 
@@ -149,5 +156,32 @@ export const offerRoutes: FastifyPluginAsyncZod = async (app) => {
       .limit(1);
     if (!row) throw new HttpError(404, ErrorCode.offer_not_found, 'No such offer');
     return { ...view(row.offer), terms: JSON.parse(row.canonical) };
+  });
+
+  // ---------------------------------------------------------------- cancel (provider)
+  // A signed offer stays fundable until its deadline, whatever our database says: only the chain can
+  // withdraw it. This returns the transaction the provider's wallet sends (vault.cancelNonce); the
+  // offer shows `cancelled` once the change feed sees it on chain. Until then the client could still fund it.
+  app.post('/offers/:id/cancel', {
+    preHandler: requireSession,
+    schema: {
+      params: z.object({ id: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, 'not an offer id') }),
+      response: {
+        200: z.object({
+          offerId: z.string(),
+          tx: z.object({ chainId: z.number(), contract: z.string(), function: z.literal('cancelNonce(uint256)'), args: z.tuple([z.string()]) }),
+        }),
+      },
+    },
+  }, async (req) => {
+    const [o] = await db.select().from(offers).where(and(eq(offers.id, req.params.id), eq(offers.provider, req.session!.address))).limit(1);
+    if (!o) throw new HttpError(404, ErrorCode.offer_not_found, 'No such offer of yours');
+    if (o.status !== 'open' || o.deadline <= new Date()) {
+      throw new HttpError(409, ErrorCode.offer_not_open, `This offer is ${o.deadline <= new Date() && o.status === 'open' ? 'past its deadline and can no longer be funded' : o.status}`);
+    }
+    return {
+      offerId: o.id,
+      tx: { chainId: env.CHAIN_ID, contract: env.ESCROW_VAULT_ADDRESS.toLowerCase(), function: 'cancelNonce(uint256)' as const, args: [o.nonce] as [string] },
+    };
   });
 };

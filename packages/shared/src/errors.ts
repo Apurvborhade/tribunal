@@ -28,6 +28,8 @@ export const ErrorCode = {
   offer_invalid: 'offer_invalid',         // amount / deadline / client out of range
   offer_conflict: 'offer_conflict',       // (provider, nonce) already used
   offer_not_found: 'offer_not_found',
+  offer_not_open: 'offer_not_open',       // cancel: already funded, cancelled or expired
+  vault_paused: 'vault_paused',           // the owner paused new agreements
 
   // evidence
   evidence_not_found: 'evidence_not_found',

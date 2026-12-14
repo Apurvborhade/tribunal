@@ -10,9 +10,9 @@ contract InvariantsTest is BaseTest {
 
     function setUp() public override {
         super.setUp();
-        handler = new Handler(vault, exec, court, usdc, signerPk);
+        handler = new Handler(vault, exec, court, usdc, signerPk, owner);
 
-        bytes4[] memory selectors = new bytes4[](15);
+        bytes4[] memory selectors = new bytes4[](18);
         selectors[0] = Handler.createAgreement.selector;
         selectors[1] = Handler.markDelivered.selector;
         selectors[2] = Handler.release.selector;
@@ -28,6 +28,9 @@ contract InvariantsTest is BaseTest {
         selectors[12] = Handler.withdrawClaimable.selector;
         selectors[13] = Handler.courtWithdraw.selector;
         selectors[14] = Handler.toggleBlacklist.selector;
+        selectors[15] = Handler.togglePause.selector;
+        selectors[16] = Handler.setCaps.selector;
+        selectors[17] = Handler.cancelOffer.selector;
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
         targetContract(address(handler));
 
@@ -52,7 +55,8 @@ contract InvariantsTest is BaseTest {
         }
         assertEq(vault.totalEscrowed(), sum);
         assertEq(vault.totalEscrowed(), handler.ghost_deposited() - handler.ghost_settled());
-        assertLe(vault.totalEscrowed(), vault.maxTotal());
+        // totalEscrowed <= maxTotal is checked at each creation (Handler.createAgreement): the owner may
+        // lower maxTotal below what is already escrowed, which only blocks new agreements.
     }
 
     /// Deferred payouts tracked per-user add up to totalClaimable.

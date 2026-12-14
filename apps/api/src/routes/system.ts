@@ -95,6 +95,7 @@ export const systemRoutes: FastifyPluginAsyncZod = async (app) => {
           contracts: z.object({ vault: z.string(), usdc: z.string(), verdictExecutor: z.string(), appealCourt: z.string() }),
           usdcDecimals: z.number(),
           feeBps: z.number(),
+          paused: z.boolean().describe('New agreements and deliveries are stopped; disputes, rulings and payouts continue'),
           caps: z.object({
             offerMax: z.string(),          // largest single agreement the API accepts
             maxEscrow: z.string(),         // vault per-agreement cap
@@ -118,6 +119,7 @@ export const systemRoutes: FastifyPluginAsyncZod = async (app) => {
       contracts: { vault: v.vault, usdc: v.usdc, verdictExecutor: v.verdictExecutor, appealCourt: v.appealCourt },
       usdcDecimals: 6,
       feeBps: v.feeBps,
+      paused: v.paused,
       caps: {
         offerMax: (await offerCap()).toString(),
         maxEscrow: v.maxEscrow.toString(),
