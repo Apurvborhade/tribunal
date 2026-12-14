@@ -1,4 +1,6 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
+// Shell values win, then apps/indexer/.env.local, then the repo-root .env shared with the API and worker.
+loadEnv({ path: [".env.local", "../../.env"], quiet: true });
 import { createConfig } from "ponder";
 import { getAddress } from "viem";
 import { AppealCourtAbi } from "./abis/AppealCourt.js";

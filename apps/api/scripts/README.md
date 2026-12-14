@@ -1,11 +1,20 @@
 # API test scripts
 
+Setup: `cp .env.example .env` at the repo root and fill in `EVIDENCE_MASTER_KEY` (the API, worker, indexer and
+drizzle-kit all read that one file). Then from the root: `pnpm db:migrate`, `pnpm check-types`, `pnpm test`
+(unit, golden-vector and forge tests, cached by turbo). With the local stack up, `pnpm --filter api e2e` runs every script below.
+
 | Script | Needs | What it checks |
 |---|---|---|
 | `smoke-auth.ts` | API | SIWE login, replay, CSRF, logout |
 | `smoke-offers.ts` | API | terms hashing, offer signature checks |
 | `e2e-agreements.ts` | full local stack | list/detail, `assertParty`, evidence visibility |
 | `e2e-evidence.ts` | full local stack | upload, encryption at rest, type checks, quota, download, audit, tamper detection |
+| `e2e-feed.ts` | full local stack + worker | offers become funded, evidence becomes committed, confirmations, identical offers |
+| `e2e-opinions.ts` | full local stack | real ruling via VerdictExecutor; opinion served only if it hashes to the on-chain reasoningHash |
+
+OpenAPI: after changing any route run `npx tsx scripts/export-openapi.ts` and commit `apps/api/openapi.json`
+(no DB or chain needed). Live docs at `http://localhost:4000/docs` in development.
 
 Unit tests: `cd packages/shared && npx tsx --test src/*.test.ts`, `cd packages/contracts && forge test && npx tsx --test ts/*.test.ts`.
 
@@ -50,12 +59,22 @@ RPC_URL=http://localhost:8545 ESCROW_VAULT_ADDRESS=0xCf7Ed3AccA5a467e9e704C703E8
 ```
 
 ```bash
-# 5. tests
+# 5. change feed worker (run it twice to exercise the lock if you like)
+cd apps/worker
+RPC_URL=http://localhost:8545 ESCROW_VAULT_ADDRESS=0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9 FEED_CONFIRMATIONS=3 \
+  npx tsx --env-file=../../.env src/index.ts
+```
+
+```bash
+# 6. tests
 cd apps/api
 export $(grep ^DATABASE_URL ../../.env | xargs)
 export RPC_URL=http://localhost:8545 ESCROW_VAULT_ADDRESS=0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9 USDC_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3
-npx tsx scripts/e2e-agreements.ts && npx tsx scripts/e2e-evidence.ts
+npx tsx scripts/e2e-agreements.ts && npx tsx scripts/e2e-evidence.ts && npx tsx scripts/e2e-feed.ts && npx tsx scripts/e2e-opinions.ts
 ```
 
-Afterwards, drop the local chain data before indexing a real network:
-`docker exec drizzle-postgres psql -U postgres -c 'DROP SCHEMA chain CASCADE'`.
+Afterwards, drop the local chain data (and the feed position that points into it) before indexing a real network:
+`docker exec drizzle-postgres psql -U postgres -c 'DROP SCHEMA chain CASCADE' -c 'DELETE FROM app.feed_cursor'`.
+
+Stopping: `tsx` and `ponder` start a child `node` process; stop those too, not just the wrapper.
+On a fresh chain the scripts together fund exactly 4000 base units, the local `maxTotal`; restart Anvil to rerun them.

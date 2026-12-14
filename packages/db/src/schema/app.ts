@@ -14,9 +14,14 @@ export const offers = app.table('offers', {
   signature: text('signature').notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   status: text('status', { enum: ['open', 'funded', 'expired', 'cancelled'] }).notNull().default('open'),
+  // Set by the change feed when the client funds it on chain:
+  agreementId: bigint('agreement_id', { mode: 'bigint' }),
+  fundedTx: text('funded_tx'),
+  fundedAt: timestamp('funded_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   uniqueIndex('offers_provider_nonce').on(t.provider, t.nonce),
+  uniqueIndex('offers_agreement').on(t.agreementId),            // one offer per agreement
   index('offers_client_status').on(t.client, t.status),
 ]);
 
@@ -44,6 +49,27 @@ export const evidence = app.table('evidence', {
   index('evidence_agreement').on(t.agreementId),
   index('evidence_agreement_party').on(t.agreementId, t.submittedBy),
 ]);
+
+// Written opinions behind rulings, produced by the Phase 3 judges BEFORE the verdict is signed.
+// Keyed by hash: a round may have several drafts (e.g. a verdict expired before it was relayed);
+// the API serves only the one whose hash the chain recorded in RulingRecorded.
+export const opinions = app.table('opinions', {
+  reasoningHash: text('reasoning_hash').primaryKey(),   // keccak256(canonical), the on-chain value
+  agreementId: bigint('agreement_id', { mode: 'bigint' }).notNull(),
+  round: integer('round').notNull(),
+  clientPct: integer('client_pct').notNull(),
+  canonical: text('canonical').notNull(),               // exact bytes that were hashed
+  createdBy: text('created_by').notNull(),              // e.g. 'system:judge-panel'
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('opinions_agreement_round').on(t.agreementId, t.round)]);
+
+// Where each change-feed consumer is up to in chain.agreement_event, ordered by (block, log index).
+export const feedCursor = app.table('feed_cursor', {
+  name: text('name').primaryKey(),                   // e.g. 'app-state'
+  blockNumber: bigint('block_number', { mode: 'bigint' }).notNull(),
+  logIndex: integer('log_index').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // Append-only record of sensitive actions (evidence uploads and every download).
 export const auditLog = app.table('audit_log', {

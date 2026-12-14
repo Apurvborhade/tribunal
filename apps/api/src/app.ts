@@ -5,11 +5,14 @@ import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 import { env } from '@repo/config';
 import { registerErrorHandling } from './plugins/errors.js';
+import { registerOpenApi } from './plugins/openapi.js';
+import { systemRoutes } from './routes/system.js';
 import { agreementRoutes } from './routes/agreements.js';
 import { authRoutes } from './routes/auth.js';
 import { evidenceRoutes } from './routes/evidence.js';
 import { meRoutes } from './routes/me.js';
 import { offerRoutes } from './routes/offers.js';
+import { opinionRoutes } from './routes/opinions.js';
 import { termsRoutes } from './routes/terms.js';
 import { CSRF_HEADER } from './lib/session.js';
 
@@ -38,14 +41,16 @@ export async function buildApp() {
   });
 
   registerErrorHandling(app);
+  await registerOpenApi(app);          // before routes: it hooks onRoute
 
-  app.get('/health', async () => ({ ok: true }));
+  await app.register(systemRoutes);
   await app.register(authRoutes);
   await app.register(meRoutes);
   await app.register(termsRoutes);
   await app.register(offerRoutes);
   await app.register(agreementRoutes);
   await app.register(evidenceRoutes);
+  await app.register(opinionRoutes);
 
   return app;
 }

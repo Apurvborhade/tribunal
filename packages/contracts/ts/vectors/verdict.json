@@ -1,0 +1,31 @@
+{
+  "signerKey": "0xd4633befa7a9ddbc24390258e5593a1945710c9ebbf1c5dbbf59877b0493ad6d",
+  "vectors": [
+    {
+      "name": "round 1, 30% to client",
+      "chainId": 84532,
+      "verifyingContract": "0x5b73c5498c1e3b4dba84de0f1833c4a029d90519",
+      "signer": "0x46EcE2BfCD0Ce0f0435509cf5E88fF66936Ed5E9",
+      "agreementId": "42",
+      "round": 1,
+      "clientPct": 30,
+      "reasoningHash": "0x838a9839d40ec7d3b82cf633f1bf565d3a15671589e1302e51bd84c4d8c2d57a",
+      "validUntil": "1900000000",
+      "digest": "0xb28a31fc4e652cdd564e56576ff0c0b3df1331049c2373e5de2e831672c8a072",
+      "signature": "0x3fa187672a96a56d8f64beb923490f7cb128bea2e5d2eb4cb3c89094eb1320017bbfd1e379db62693d5bdea014750158db57f2bca77d4071da1f5de31bd476691c"
+    },
+    {
+      "name": "round 2, edge values",
+      "chainId": 8453,
+      "verifyingContract": "0x00000000000000000000000000000000000000bb",
+      "signer": "0x46EcE2BfCD0Ce0f0435509cf5E88fF66936Ed5E9",
+      "agreementId": "1606938044258990275541962092341162602522202993782792835301383",
+      "round": 2,
+      "clientPct": 100,
+      "reasoningHash": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "validUntil": "281474976710655",
+      "digest": "0x6273141a2cc8d0484b480d514723ebd47c3d4098425cea7a393b27bbc302cb87",
+      "signature": "0x8f8591d05db08547840bebdd99c6f41142de9fb389b2d65eeacb19700bd2a2dd270bceb5bd35fd89ae64fad8ce1a6874b5c695becdea89c504f05dad9385f9911b"
+    }
+  ]
+}

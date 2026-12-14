@@ -1,17 +1,10 @@
+// API settings. Importing this module validates process.env and throws on bad config.
+// Worker processes import '@repo/config/worker' instead, so they need none of the API-only values.
 import { z } from "zod";
+import { BaseEnv } from './base.js';
 
-const Address = z.string().regex(/^0x[0-9a-fA-F]{40}$/, 'must be a 0x address');
-
-const Env = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+const Env = BaseEnv.extend({
   API_PORT: z.coerce.number().default(4000),
-  DATABASE_URL: z.string().url(),
-  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
-
-  // chain
-  CHAIN_ID: z.coerce.number().int().default(84532),            // Base Sepolia
-  RPC_URL: z.string().url().default('https://sepolia.base.org'),
-  ESCROW_VAULT_ADDRESS: Address,                                // EIP-712 verifyingContract for offers
 
   // Sign-In With Ethereum: the message's `domain` must equal SIWE_DOMAIN,
   // and the browser origin allowed to call the API with cookies is WEB_ORIGIN.
@@ -20,8 +13,12 @@ const Env = z.object({
 
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(7),
 
-  // Offers. Should mirror the vault's maxEscrow (USDC base units, 6 decimals): 5e6 = 5 USDC.
-  OFFER_MAX_AMOUNT: z.string().regex(/^\d+$/).default('5000000').transform(BigInt),
+  // Offers are capped by the vault's on-chain maxEscrow. Set this only to cap LOWER (base units).
+  OFFER_MAX_AMOUNT: z.string().regex(/^\d+$/).transform(BigInt).optional(),
+
+  // Indexer (Ponder) HTTP, used by /ready to measure how far behind the chain it is.
+  INDEXER_URL: z.string().url().default('http://localhost:42069'),
+  READY_MAX_LAG_BLOCKS: z.coerce.number().int().nonnegative().default(30),   // ~1 min on Base
   TERMS_MAX_BYTES: z.coerce.number().int().positive().default(64 * 1024),
 
   // Evidence. Master key wraps per-file data keys: 32 random bytes, base64.

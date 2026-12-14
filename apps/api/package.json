@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/server.ts",
     "start": "tsx --env-file=../../.env src/server.ts",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "openapi": "tsx scripts/export-openapi.ts",
+    "e2e": "tsx --env-file=../../.env scripts/smoke-auth.ts && tsx --env-file=../../.env scripts/smoke-offers.ts && tsx --env-file=../../.env scripts/e2e-agreements.ts && tsx --env-file=../../.env scripts/e2e-evidence.ts && tsx --env-file=../../.env scripts/e2e-feed.ts && tsx --env-file=../../.env scripts/e2e-opinions.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/lib-storage": "^3.1189.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
+    "@fastify/swagger": "^9.10.0",
+    "@fastify/swagger-ui": "^6.1.5",
     "@repo/config": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/db": "workspace:*",

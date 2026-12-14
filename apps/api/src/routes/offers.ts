@@ -10,6 +10,7 @@ import { ErrorCode, HttpError } from '@repo/shared';
 import { db, publicClient } from '../lib/context.js';
 import { Address, Bytes32, Hex, UIntString } from '../lib/schemas.js';
 import { requireSession } from '../lib/session.js';
+import { offerCap } from '../lib/vault.js';
 
 const UINT256_MAX = (1n << 256n) - 1n;
 const MIN_DEADLINE_SECONDS = 60 * 60;              // at least 1 hour of work time
@@ -28,6 +29,9 @@ const OfferView = z.object({
   signature: z.string(),
   expiresAt: z.string(),
   createdAt: z.string(),
+  // set once the client has funded it on chain (by the change feed worker)
+  agreementId: z.string().nullable(),
+  fundedTx: z.string().nullable(),
   // what the client's wallet needs to call vault.createAgreement
   chainId: z.number(),
   vault: z.string(),
@@ -50,6 +54,8 @@ function view(o: OfferRow) {
     signature: o.signature,
     expiresAt: o.expiresAt.toISOString(),
     createdAt: o.createdAt.toISOString(),
+    agreementId: o.agreementId?.toString() ?? null,
+    fundedTx: o.fundedTx,
     chainId: env.CHAIN_ID,
     vault: env.ESCROW_VAULT_ADDRESS.toLowerCase(),
   };
@@ -84,7 +90,8 @@ export const offerRoutes: FastifyPluginAsyncZod = async (app) => {
     if (client === provider) throw bad('client and provider must differ');
     if (amount === 0n) throw bad('amount must be > 0');
     if (amount > UINT128_MAX) throw bad('amount does not fit uint128');
-    if (amount > env.OFFER_MAX_AMOUNT) throw bad(`amount exceeds the cap of ${env.OFFER_MAX_AMOUNT} base units`);
+    const cap = await offerCap();
+    if (amount > cap) throw bad(`amount exceeds the cap of ${cap} base units`);
     if (nonce > UINT256_MAX) throw bad('nonce does not fit uint256');
     if (b.deadline > UINT48_MAX) throw bad('deadline does not fit uint48');
     if (b.deadline < nowSec + MIN_DEADLINE_SECONDS) throw bad('deadline must be at least 1 hour from now');

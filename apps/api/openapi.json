@@ -1,0 +1,3873 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tribunal API",
+    "version": "0.2.0",
+    "description": "Escrow with AI arbitration. Users send their own money transactions from their wallet;\nthis API stores offers and evidence and answers reads from the indexed chain state.\n\nAuth: Sign-In With Ethereum (POST /auth/nonce, POST /auth/verify) sets the `tribunal_sid` cookie.\nEvery state-changing request also needs the `x-tribunal-csrf` header (value from /auth/verify or GET /me).\nErrors are always `{ error, message, details? }`. Amounts and ids are decimal strings."
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "tribunal_sid"
+      },
+      "csrf": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-tribunal-csrf"
+      }
+    },
+    "schemas": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "checks": {
+                      "type": "object",
+                      "properties": {
+                        "database": {
+                          "type": "object",
+                          "properties": {
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "ms": {
+                              "type": "number"
+                            },
+                            "error": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "ok",
+                            "ms"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "indexer": {
+                          "type": "object",
+                          "properties": {
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "ms": {
+                              "type": "number"
+                            },
+                            "error": {
+                              "type": "string"
+                            },
+                            "backfilled": {
+                              "type": "boolean"
+                            },
+                            "indexedBlock": {
+                              "type": "number"
+                            },
+                            "headBlock": {
+                              "type": "number"
+                            },
+                            "lagBlocks": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "ok",
+                            "ms"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "database",
+                        "indexer"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ready",
+                    "checks"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "checks": {
+                      "type": "object",
+                      "properties": {
+                        "database": {
+                          "type": "object",
+                          "properties": {
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "ms": {
+                              "type": "number"
+                            },
+                            "error": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "ok",
+                            "ms"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "indexer": {
+                          "type": "object",
+                          "properties": {
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "ms": {
+                              "type": "number"
+                            },
+                            "error": {
+                              "type": "string"
+                            },
+                            "backfilled": {
+                              "type": "boolean"
+                            },
+                            "indexedBlock": {
+                              "type": "number"
+                            },
+                            "headBlock": {
+                              "type": "number"
+                            },
+                            "lagBlocks": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "ok",
+                            "ms"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "database",
+                        "indexer"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ready",
+                    "checks"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/public": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "chainId": {
+                      "type": "number"
+                    },
+                    "siweDomain": {
+                      "type": "string"
+                    },
+                    "csrfHeader": {
+                      "type": "string"
+                    },
+                    "contracts": {
+                      "type": "object",
+                      "properties": {
+                        "vault": {
+                          "type": "string"
+                        },
+                        "usdc": {
+                          "type": "string"
+                        },
+                        "verdictExecutor": {
+                          "type": "string"
+                        },
+                        "appealCourt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "vault",
+                        "usdc",
+                        "verdictExecutor",
+                        "appealCourt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "usdcDecimals": {
+                      "type": "number"
+                    },
+                    "feeBps": {
+                      "type": "number"
+                    },
+                    "caps": {
+                      "type": "object",
+                      "properties": {
+                        "offerMax": {
+                          "type": "string"
+                        },
+                        "maxEscrow": {
+                          "type": "string"
+                        },
+                        "maxTotal": {
+                          "type": "string"
+                        },
+                        "totalEscrowed": {
+                          "type": "string"
+                        },
+                        "remainingCapacity": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "offerMax",
+                        "maxEscrow",
+                        "maxTotal",
+                        "totalEscrowed",
+                        "remainingCapacity"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "windows": {
+                      "type": "object",
+                      "properties": {
+                        "reviewSeconds": {
+                          "type": "number"
+                        },
+                        "appealSeconds": {
+                          "type": "number"
+                        },
+                        "deadlineGraceSeconds": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "reviewSeconds",
+                        "appealSeconds",
+                        "deadlineGraceSeconds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "evidence": {
+                      "type": "object",
+                      "properties": {
+                        "maxFileBytes": {
+                          "type": "number"
+                        },
+                        "maxPartyBytes": {
+                          "type": "number"
+                        },
+                        "mimeTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "maxFileBytes",
+                        "maxPartyBytes",
+                        "mimeTypes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "chainId",
+                    "siweDomain",
+                    "csrfHeader",
+                    "contracts",
+                    "usdcDecimals",
+                    "feeBps",
+                    "caps",
+                    "windows",
+                    "evidence"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/nonce": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  }
+                },
+                "required": [
+                  "address"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "nonce": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "nonce",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]*$"
+                  }
+                },
+                "required": [
+                  "message",
+                  "signature"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "chainId": {
+                      "type": "number"
+                    },
+                    "csrfToken": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "chainId",
+                    "csrfToken",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "chainId": {
+                      "type": "number"
+                    },
+                    "csrfToken": {
+                      "type": "string"
+                    },
+                    "sessionExpiresAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "chainId",
+                    "csrfToken",
+                    "sessionExpiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terms": {
+      "post": {
+        "tags": [
+          "offers"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "terms": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "description": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "deliverables": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "acceptanceCriteria": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "description"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "terms"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "termsHash": {
+                      "type": "string"
+                    },
+                    "canonical": {
+                      "type": "string"
+                    },
+                    "created": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "termsHash",
+                    "canonical",
+                    "created"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers": {
+      "post": {
+        "tags": [
+          "offers"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9]\\d*)$"
+                  },
+                  "deadline": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "termsHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "nonce": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9]\\d*)$"
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]*$"
+                  },
+                  "expiresAt": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "client",
+                  "amount",
+                  "deadline",
+                  "termsHash",
+                  "nonce",
+                  "signature"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "funded",
+                        "expired",
+                        "cancelled"
+                      ]
+                    },
+                    "provider": {
+                      "type": "string"
+                    },
+                    "client": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string"
+                    },
+                    "deadline": {
+                      "type": "number"
+                    },
+                    "termsHash": {
+                      "type": "string"
+                    },
+                    "nonce": {
+                      "type": "string"
+                    },
+                    "signature": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "agreementId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fundedTx": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "chainId": {
+                      "type": "number"
+                    },
+                    "vault": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "provider",
+                    "client",
+                    "amount",
+                    "deadline",
+                    "termsHash",
+                    "nonce",
+                    "signature",
+                    "expiresAt",
+                    "createdAt",
+                    "agreementId",
+                    "fundedTx",
+                    "chainId",
+                    "vault"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers/{id}": {
+      "get": {
+        "tags": [
+          "offers"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "funded",
+                        "expired",
+                        "cancelled"
+                      ]
+                    },
+                    "provider": {
+                      "type": "string"
+                    },
+                    "client": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string"
+                    },
+                    "deadline": {
+                      "type": "number"
+                    },
+                    "termsHash": {
+                      "type": "string"
+                    },
+                    "nonce": {
+                      "type": "string"
+                    },
+                    "signature": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "agreementId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fundedTx": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "chainId": {
+                      "type": "number"
+                    },
+                    "vault": {
+                      "type": "string"
+                    },
+                    "terms": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "provider",
+                    "client",
+                    "amount",
+                    "deadline",
+                    "termsHash",
+                    "nonce",
+                    "signature",
+                    "expiresAt",
+                    "createdAt",
+                    "agreementId",
+                    "fundedTx",
+                    "chainId",
+                    "vault",
+                    "terms"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements": {
+      "get": {
+        "tags": [
+          "agreements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "default": "any",
+              "type": "string",
+              "enum": [
+                "client",
+                "provider",
+                "any"
+              ]
+            },
+            "in": "query",
+            "name": "role",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "client",
+                              "provider"
+                            ]
+                          },
+                          "client": {
+                            "type": "string"
+                          },
+                          "provider": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string"
+                          },
+                          "deadline": {
+                            "type": "number"
+                          },
+                          "termsHash": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "Funded",
+                              "Delivered",
+                              "Disputed",
+                              "Ruled",
+                              "Appealed",
+                              "Resolved"
+                            ]
+                          },
+                          "stateAt": {
+                            "type": "number"
+                          },
+                          "clientPct": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "settleReason": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "toClient": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "toProvider": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdTx": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "role",
+                          "client",
+                          "provider",
+                          "amount",
+                          "deadline",
+                          "termsHash",
+                          "state",
+                          "stateAt",
+                          "clientPct",
+                          "settleReason",
+                          "toClient",
+                          "toProvider",
+                          "createdTx"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}": {
+      "get": {
+        "tags": [
+          "agreements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "client",
+                        "provider"
+                      ]
+                    },
+                    "client": {
+                      "type": "string"
+                    },
+                    "provider": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string"
+                    },
+                    "deadline": {
+                      "type": "number"
+                    },
+                    "termsHash": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "Funded",
+                        "Delivered",
+                        "Disputed",
+                        "Ruled",
+                        "Appealed",
+                        "Resolved"
+                      ]
+                    },
+                    "stateAt": {
+                      "type": "number"
+                    },
+                    "clientPct": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "settleReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "toClient": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "toProvider": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdTx": {
+                      "type": "string"
+                    },
+                    "terms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "rulings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "round": {
+                            "type": "number"
+                          },
+                          "clientPct": {
+                            "type": "number"
+                          },
+                          "reasoningHash": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "number"
+                          },
+                          "tx": {
+                            "type": "string"
+                          },
+                          "hasOpinion": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "round",
+                          "clientPct",
+                          "reasoningHash",
+                          "at",
+                          "tx",
+                          "hasOpinion"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "evidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "filename": {
+                            "type": "string"
+                          },
+                          "submittedBy": {
+                            "type": "string"
+                          },
+                          "mine": {
+                            "type": "boolean"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "number"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "committedTx": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stale": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "filename",
+                          "submittedBy",
+                          "mine",
+                          "kind",
+                          "mime",
+                          "size",
+                          "sha256",
+                          "status",
+                          "committedTx",
+                          "stale",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "timeline": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "actor": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "data": {},
+                          "at": {
+                            "type": "number"
+                          },
+                          "tx": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "actor",
+                          "data",
+                          "at",
+                          "tx"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "role",
+                    "client",
+                    "provider",
+                    "amount",
+                    "deadline",
+                    "termsHash",
+                    "state",
+                    "stateAt",
+                    "clientPct",
+                    "settleReason",
+                    "toClient",
+                    "toProvider",
+                    "createdTx",
+                    "terms",
+                    "rulings",
+                    "evidence",
+                    "timeline"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/evidence": {
+      "post": {
+        "tags": [
+          "evidence"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "statement"
+                    ]
+                  },
+                  "mime": {
+                    "type": "string",
+                    "enum": [
+                      "application/pdf",
+                      "image/png",
+                      "image/jpeg",
+                      "image/webp",
+                      "text/plain",
+                      "text/markdown",
+                      "text/csv",
+                      "application/zip"
+                    ]
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 26214400
+                  },
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "mime",
+                  "size",
+                  "filename"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending"
+                      ]
+                    },
+                    "upload": {
+                      "type": "object",
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "PUT"
+                          ]
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "contentType": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "method",
+                        "url",
+                        "contentType",
+                        "expiresAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "upload"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/evidence/{eid}/content": {
+      "put": {
+        "tags": [
+          "evidence"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+            },
+            "in": "path",
+            "name": "eid",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "uploaded"
+                      ]
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "number"
+                    },
+                    "commit": {
+                      "type": "object",
+                      "properties": {
+                        "chainId": {
+                          "type": "number"
+                        },
+                        "contract": {
+                          "type": "string"
+                        },
+                        "function": {
+                          "type": "string"
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "chainId",
+                        "contract",
+                        "function",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "sha256",
+                    "size",
+                    "commit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The file bytes, exactly `size` bytes as declared when the slot was requested.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/evidence/{eid}/complete": {
+      "post": {
+        "tags": [
+          "evidence"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "sha256"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+            },
+            "in": "path",
+            "name": "eid",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "commit": {
+                      "type": "object",
+                      "properties": {
+                        "chainId": {
+                          "type": "number"
+                        },
+                        "contract": {
+                          "type": "string"
+                        },
+                        "function": {
+                          "type": "string"
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "chainId",
+                        "contract",
+                        "function",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "sha256",
+                    "commit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/evidence/{eid}": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+            },
+            "in": "path",
+            "name": "eid",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decrypted file as an attachment. `x-evidence-sha256` carries the on-chain hash.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/opinion/{round}": {
+      "get": {
+        "tags": [
+          "agreements"
+        ],
+        "description": "The written reasoning for a ruling. Served only after the ruling is on chain, and only if keccak256(canonical opinion) equals the reasoningHash the chain recorded.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "in": "path",
+            "name": "round",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "agreementId": {
+                      "type": "string"
+                    },
+                    "round": {
+                      "type": "number"
+                    },
+                    "clientPct": {
+                      "type": "number"
+                    },
+                    "reasoningHash": {
+                      "type": "string"
+                    },
+                    "rulingTx": {
+                      "type": "string"
+                    },
+                    "ruledAt": {
+                      "type": "number"
+                    },
+                    "verified": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "opinion": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        "agreementId": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        "round": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                2
+                              ]
+                            }
+                          ]
+                        },
+                        "clientPct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "termsHash": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-f]{64}$"
+                        },
+                        "summary": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "reasoning": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "findings": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "issue": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "finding": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "issue",
+                              "finding"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "evidenceConsidered": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "evidenceId": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^0x[0-9a-f]{64}$"
+                              },
+                              "submittedBy": {
+                                "type": "string",
+                                "pattern": "^0x[0-9a-f]{40}$"
+                              }
+                            },
+                            "required": [
+                              "evidenceId",
+                              "sha256",
+                              "submittedBy"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "issuedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "agreementId",
+                        "round",
+                        "clientPct",
+                        "termsHash",
+                        "summary",
+                        "reasoning",
+                        "findings",
+                        "evidenceConsidered",
+                        "issuedAt"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "agreementId",
+                    "round",
+                    "clientPct",
+                    "reasoningHash",
+                    "rulingTx",
+                    "ruledAt",
+                    "verified",
+                    "opinion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "auth"
+    },
+    {
+      "name": "offers"
+    },
+    {
+      "name": "agreements"
+    },
+    {
+      "name": "evidence"
+    },
+    {
+      "name": "system"
+    }
+  ]
+}

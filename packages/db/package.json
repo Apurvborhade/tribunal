@@ -14,7 +14,8 @@
   "dependencies": {
     "dotenv": "^18.0.10",
     "drizzle-orm": "1.0.0-rc.6",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "@repo/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",

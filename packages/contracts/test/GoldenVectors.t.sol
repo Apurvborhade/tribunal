@@ -67,4 +67,30 @@ contract GoldenVectorsTest is BaseTest {
             vm.revertToState(snap);
         }
     }
+
+    /// Verdicts signed by viem (ts/vectors/verdict.json) must give the digest the executor checks
+    /// and recover to the signer. SigUtils.verdictDigest is the construction the executor tests already trust.
+    function test_GoldenVectors_verdictDigestsMatch() public {
+        string memory vj = vm.readFile(string.concat(vm.projectRoot(), "/ts/vectors/verdict.json"));
+        uint256 n;
+        while (vm.keyExistsJson(vj, string.concat(".vectors[", vm.toString(n), "]"))) n++;
+        assertGt(n, 0, "no verdict vectors");
+        for (uint256 i; i < n; i++) {
+            string memory p = string.concat(".vectors[", vm.toString(i), "].");
+            vm.chainId(vm.parseJsonUint(vj, string.concat(p, "chainId")));
+            bytes32 digest = SigUtils.verdictDigest(
+                vm.parseJsonAddress(vj, string.concat(p, "verifyingContract")),
+                vm.parseUint(vm.parseJsonString(vj, string.concat(p, "agreementId"))),
+                uint8(vm.parseJsonUint(vj, string.concat(p, "round"))),
+                uint8(vm.parseJsonUint(vj, string.concat(p, "clientPct"))),
+                vm.parseJsonBytes32(vj, string.concat(p, "reasoningHash")),
+                uint48(vm.parseUint(vm.parseJsonString(vj, string.concat(p, "validUntil"))))
+            );
+            assertEq(digest, vm.parseJsonBytes32(vj, string.concat(p, "digest")), "verdict digest");
+            bytes memory sig = vm.parseJsonBytes(vj, string.concat(p, "signature"));
+            (bytes32 r, bytes32 s_) = abi.decode(sig, (bytes32, bytes32));
+            uint8 v = uint8(sig[64]);
+            assertEq(ecrecover(digest, v, r, s_), vm.parseJsonAddress(vj, string.concat(p, "signer")), "signer");
+        }
+    }
 }

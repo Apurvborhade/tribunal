@@ -1,0 +1,263 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c9b9f1aa-c3bc-4768-bd03-e5644d9b7f02",
+  "prevIds": [
+    "c8dd76f5-b726-4064-87db-2e23c0602805"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "feed_cursor"
+      ],
+      "writes": [
+        "s|tbl|app.feed_cursor",
+        "n|tbl|app.feed_cursor",
+        "e|tbl|app.feed_cursor",
+        "n|rel|app.feed_cursor",
+        "n|type|app.feed_cursor",
+        "n|rel|app.feed_cursor_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "offers",
+        "agreement_id"
+      ],
+      "writes": [
+        "s|col|app.offers.agreement_id",
+        "n|col|app.offers.agreement_id",
+        "e|col|app.offers.agreement_id"
+      ],
+      "reads": [
+        "n|tbl|app.offers",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "offers",
+        "funded_tx"
+      ],
+      "writes": [
+        "s|col|app.offers.funded_tx",
+        "n|col|app.offers.funded_tx",
+        "e|col|app.offers.funded_tx"
+      ],
+      "reads": [
+        "n|tbl|app.offers",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "offers",
+        "funded_at"
+      ],
+      "writes": [
+        "s|col|app.offers.funded_at",
+        "n|col|app.offers.funded_at",
+        "e|col|app.offers.funded_at"
+      ],
+      "reads": [
+        "n|tbl|app.offers",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "offers",
+        "offers_agreement"
+      ],
+      "writes": [
+        "s|idx|app.offers_agreement",
+        "n|idx|app.offers_agreement",
+        "e|idx|app.offers_agreement",
+        "n|rel|app.offers_agreement"
+      ],
+      "reads": [
+        "n|tbl|app.offers",
+        "n|sch|app",
+        "n|col|app.offers.agreement_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "feed_cursor",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "feed_cursor",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "feed_cursor",
+        "name": "block_number",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "feed_cursor",
+        "name": "log_index",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "feed_cursor",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "offers",
+        "name": "agreement_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "offers",
+        "name": "funded_tx",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "offers",
+        "name": "funded_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "offers",
+        "name": "offers_agreement",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agreement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "feed_cursor",
+        "name": "feed_cursor_pkey",
+        "columns": [
+          "name"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

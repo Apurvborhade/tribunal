@@ -11,3 +11,4 @@ export function createDb(databaseUrl: string) {
 }
 
 export type Db = ReturnType<typeof createDb>['db'];
+export * from './opinions.js';

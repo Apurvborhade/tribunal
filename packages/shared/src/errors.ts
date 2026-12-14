@@ -37,6 +37,10 @@ export const ErrorCode = {
   evidence_not_pending: 'evidence_not_pending',       // already uploaded / uploading / rejected
   upload_expired: 'upload_expired',
   hash_mismatch: 'hash_mismatch',
+
+  // opinions
+  opinion_not_found: 'opinion_not_found',             // no ruling on chain for that round yet
+  opinion_unavailable: 'opinion_unavailable',         // ruling exists but its text is missing or fails verification
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

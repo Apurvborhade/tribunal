@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, lt, or } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
-  AGREEMENT_STATES, chainAgreement, chainAgreementEvent, chainEvidenceCommit, chainRuling, evidence, terms,
+  AGREEMENT_STATES, chainAgreement, chainAgreementEvent, chainEvidenceCommit, chainRuling, evidence, opinions, terms,
 } from '@repo/db';
 import { ErrorCode, HttpError } from '@repo/shared';
 import { assertParty, canSeeEvidence, everDisputed, loadAgreement, type Agreement, type Role } from '../lib/agreements.js';
@@ -107,6 +107,7 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
           terms: z.record(z.string(), z.unknown()).nullable(),
           rulings: z.array(z.object({
             round: z.number(), clientPct: z.number(), reasoningHash: z.string(), at: z.number(), tx: z.string(),
+            hasOpinion: z.boolean(),      // GET /agreements/:id/opinion/:round will return it
           })),
           evidence: z.array(z.object({
             id: z.string(),
@@ -144,6 +145,9 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
       db.select().from(chainEvidenceCommit).where(eq(chainEvidenceCommit.agreementId, agreement.id)),
     ]);
 
+    const stored = rulings.length === 0 ? [] : await db.select({ h: opinions.reasoningHash }).from(opinions)
+      .where(inArray(opinions.reasoningHash, rulings.map((r) => r.reasoningHash.toLowerCase())));
+    const haveOpinion = new Set(stored.map((o) => o.h));
     const disputed = await everDisputed(agreement);
     const visible = files.filter((f) => canSeeEvidence({ address: me, role }, agreement, f.submittedBy, disputed));
     const staleBefore = Date.now() - 24 * 60 * 60 * 1000;
@@ -154,7 +158,10 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
     return {
       ...summary(agreement, role),
       terms: termsRow[0] ? JSON.parse(termsRow[0].canonical) : null,
-      rulings: rulings.map((r) => ({ round: r.round, clientPct: r.clientPct, reasoningHash: r.reasoningHash, at: r.at, tx: r.tx })),
+      rulings: rulings.map((r) => ({
+        round: r.round, clientPct: r.clientPct, reasoningHash: r.reasoningHash, at: r.at, tx: r.tx,
+        hasOpinion: haveOpinion.has(r.reasoningHash.toLowerCase()),
+      })),
       evidence: visible.map((f) => {
         const tx = onChain.get(`${f.submittedBy}:${f.sha256}`) ?? f.committedTx ?? null;
         return {

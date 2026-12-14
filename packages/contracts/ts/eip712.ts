@@ -39,3 +39,34 @@ export interface AcceptMessage {
 
 export const UINT128_MAX = (1n << 128n) - 1n;
 export const UINT48_MAX = 2 ** 48 - 1;
+
+// ---------------------------------------------------------------- verdicts
+// Must match src/VerdictExecutor.sol:
+//   EIP712("TribunalVerdict", "1")
+//   VERDICT_TYPEHASH = keccak256("Verdict(uint256 agreementId,uint8 round,uint8 clientPct,bytes32 reasoningHash,uint48 validUntil)")
+// Signed by the verdict signer key (Phase 3); anyone may relay it to submitVerdict.
+
+export const VERDICT_EIP712_NAME = 'TribunalVerdict';
+export const VERDICT_EIP712_VERSION = '1';
+
+export function verdictDomain(chainId: number, executor: Address) {
+  return { name: VERDICT_EIP712_NAME, version: VERDICT_EIP712_VERSION, chainId, verifyingContract: executor } as const;
+}
+
+export const verdictTypes = {
+  Verdict: [
+    { name: 'agreementId', type: 'uint256' },
+    { name: 'round', type: 'uint8' },
+    { name: 'clientPct', type: 'uint8' },
+    { name: 'reasoningHash', type: 'bytes32' },
+    { name: 'validUntil', type: 'uint48' },
+  ],
+} as const;
+
+export interface VerdictMessage {
+  agreementId: bigint;
+  round: number;        // 1 or 2
+  clientPct: number;    // 0..100
+  reasoningHash: Hex;   // keccak256 of the canonical opinion JSON
+  validUntil: number;   // unix seconds
+}
