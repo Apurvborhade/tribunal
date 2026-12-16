@@ -79,6 +79,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -87,6 +90,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -134,6 +140,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -142,6 +151,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -358,6 +370,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -366,6 +381,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -413,6 +431,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -421,6 +442,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -492,6 +516,10 @@
                     },
                     "feeBps": {
                       "type": "number"
+                    },
+                    "paused": {
+                      "type": "boolean",
+                      "description": "New agreements and deliveries are stopped; disputes, rulings and payouts continue"
                     },
                     "caps": {
                       "type": "object",
@@ -572,6 +600,7 @@
                     "contracts",
                     "usdcDecimals",
                     "feeBps",
+                    "paused",
                     "caps",
                     "windows",
                     "evidence"
@@ -611,6 +640,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -619,6 +651,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -666,6 +701,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -674,6 +712,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -772,6 +813,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -780,6 +824,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -827,6 +874,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -835,6 +885,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -947,6 +1000,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -955,6 +1011,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1002,6 +1061,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1010,6 +1072,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1075,6 +1140,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1083,6 +1151,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1130,6 +1201,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1138,6 +1212,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1230,6 +1307,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1238,6 +1318,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1285,6 +1368,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1293,6 +1379,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1426,6 +1515,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1434,6 +1526,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1481,6 +1576,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1489,6 +1587,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1696,6 +1797,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1704,6 +1808,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1751,6 +1858,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1759,6 +1869,262 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "offers"
+        ],
+        "description": "Offers not funded yet that you sent or were sent, newest first (at most 100).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "funded",
+                              "expired",
+                              "cancelled"
+                            ]
+                          },
+                          "provider": {
+                            "type": "string"
+                          },
+                          "client": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string"
+                          },
+                          "deadline": {
+                            "type": "number"
+                          },
+                          "termsHash": {
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "agreementId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fundedTx": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chainId": {
+                            "type": "number"
+                          },
+                          "vault": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "client",
+                              "provider"
+                            ]
+                          },
+                          "title": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "provider",
+                          "client",
+                          "amount",
+                          "deadline",
+                          "termsHash",
+                          "expiresAt",
+                          "createdAt",
+                          "agreementId",
+                          "fundedTx",
+                          "chainId",
+                          "vault",
+                          "role",
+                          "title"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1929,6 +2295,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1937,6 +2306,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -1984,6 +2356,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -1992,6 +2367,209 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers/{id}/cancel": {
+      "post": {
+        "tags": [
+          "offers"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "offerId": {
+                      "type": "string"
+                    },
+                    "tx": {
+                      "type": "object",
+                      "properties": {
+                        "chainId": {
+                          "type": "number"
+                        },
+                        "contract": {
+                          "type": "string"
+                        },
+                        "function": {
+                          "type": "string",
+                          "enum": [
+                            "cancelNonce(uint256)"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "chainId",
+                        "contract",
+                        "function",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "offerId",
+                    "tx"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -2103,6 +2681,16 @@
                           "termsHash": {
                             "type": "string"
                           },
+                          "title": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "state": {
                             "type": "string",
                             "enum": [
@@ -2169,6 +2757,7 @@
                           "amount",
                           "deadline",
                           "termsHash",
+                          "title",
                           "state",
                           "stateAt",
                           "clientPct",
@@ -2230,6 +2819,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -2238,6 +2830,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -2285,6 +2880,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -2293,6 +2891,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -2366,6 +2967,16 @@
                     },
                     "termsHash": {
                       "type": "string"
+                    },
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "state": {
                       "type": "string",
@@ -2584,6 +3195,7 @@
                     "amount",
                     "deadline",
                     "termsHash",
+                    "title",
                     "state",
                     "stateAt",
                     "clientPct",
@@ -2631,6 +3243,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -2639,6 +3254,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -2686,6 +3304,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -2694,6 +3315,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -2869,6 +3493,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -2877,6 +3504,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -2924,6 +3554,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -2932,6 +3565,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3076,6 +3712,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3084,6 +3723,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3131,6 +3773,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3139,6 +3784,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3307,6 +3955,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3315,6 +3966,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3362,6 +4016,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3370,6 +4027,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3462,6 +4122,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3470,6 +4133,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3517,6 +4183,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3525,6 +4194,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3669,6 +4341,12 @@
                               "finding": {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              "evidence": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -3769,6 +4447,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3777,6 +4458,9 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },
@@ -3824,6 +4508,9 @@
                         "offer_invalid",
                         "offer_conflict",
                         "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
                         "evidence_not_found",
                         "evidence_window_closed",
                         "evidence_quota_exceeded",
@@ -3832,6 +4519,981 @@
                         "upload_expired",
                         "hash_mismatch",
                         "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/appeal": {
+      "get": {
+        "tags": [
+          "agreements"
+        ],
+        "description": "The appeal of a round-1 ruling: who appealed, the bond, both written statements, and until when they can be changed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appellant": {
+                      "type": "string"
+                    },
+                    "bond": {
+                      "type": "string"
+                    },
+                    "statementsCloseAt": {
+                      "type": "string"
+                    },
+                    "open": {
+                      "type": "boolean"
+                    },
+                    "statements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "party": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "appellant",
+                              "respondent"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "anchored": {
+                            "type": "boolean"
+                          },
+                          "committedTx": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "party",
+                          "role",
+                          "text",
+                          "sha256",
+                          "updatedAt",
+                          "anchored",
+                          "committedTx"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "appellant",
+                    "bond",
+                    "statementsCloseAt",
+                    "open",
+                    "statements"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/appeal/statement": {
+      "put": {
+        "tags": [
+          "agreements"
+        ],
+        "description": "Write or replace your statement for the appeal: the argument if you appealed, your reply if not. Plain text, at most 10000 characters, until the statements close. Then send `commit` from your wallet: the judges only read a statement whose hash you committed on chain in time.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "party": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "appellant",
+                        "respondent"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "anchored": {
+                      "type": "boolean"
+                    },
+                    "committedTx": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "commit": {
+                      "type": "object",
+                      "properties": {
+                        "chainId": {
+                          "type": "number"
+                        },
+                        "contract": {
+                          "type": "string"
+                        },
+                        "function": {
+                          "type": "string",
+                          "enum": [
+                            "commitEvidence(uint256,bytes32)"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "chainId",
+                        "contract",
+                        "function",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "party",
+                    "role",
+                    "text",
+                    "sha256",
+                    "updatedAt",
+                    "anchored",
+                    "committedTx",
+                    "commit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/case": {
+      "get": {
+        "tags": [
+          "agreements"
+        ],
+        "description": "Progress of the dispute and any appeal: stage, deadlines, and the ruling once it is on chain.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "agreementId": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "appealWindowClosesAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set while a round-1 ruling can be appealed"
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "round": {
+                            "type": "number"
+                          },
+                          "stage": {
+                            "type": "string",
+                            "enum": [
+                              "collecting_evidence",
+                              "deliberating",
+                              "submitting_ruling",
+                              "ruled",
+                              "under_review",
+                              "closed"
+                            ]
+                          },
+                          "openedAt": {
+                            "type": "string"
+                          },
+                          "evidenceDeadline": {
+                            "type": "string",
+                            "description": "Evidence (round 1) or appeal statements (round 2) close at this time"
+                          },
+                          "ready": {
+                            "type": "object",
+                            "properties": {
+                              "client": {
+                                "type": "boolean"
+                              },
+                              "provider": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "client",
+                              "provider"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "expectedRulingBy": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Estimate; null once ruled or closed, or while under review"
+                          },
+                          "rulingDeadline": {
+                            "type": "string",
+                            "description": "Contract deadline: after this anyone may settle without a ruling"
+                          },
+                          "ifNoRuling": {
+                            "type": "string",
+                            "enum": [
+                              "split_50_50",
+                              "round_1_split_stands"
+                            ]
+                          },
+                          "ruling": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "clientPct": {
+                                    "type": "number"
+                                  },
+                                  "tx": {
+                                    "type": "string"
+                                  },
+                                  "at": {
+                                    "type": "string"
+                                  },
+                                  "opinion": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "clientPct",
+                                  "tx",
+                                  "at",
+                                  "opinion"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "round",
+                          "stage",
+                          "openedAt",
+                          "evidenceDeadline",
+                          "ready",
+                          "expectedRulingBy",
+                          "rulingDeadline",
+                          "ifNoRuling",
+                          "ruling"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "agreementId",
+                    "state",
+                    "appealWindowClosesAt",
+                    "rounds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements/{id}/case/ready": {
+      "post": {
+        "tags": [
+          "agreements"
+        ],
+        "description": "Say you have nothing more to add for the current round (evidence, or your appeal statement). When both parties have said so, the window closes at once instead of at its deadline. Cannot be undone.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "round": {
+                      "type": "number"
+                    },
+                    "ready": {
+                      "type": "object",
+                      "properties": {
+                        "client": {
+                          "type": "boolean"
+                        },
+                        "provider": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "client",
+                        "provider"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "evidenceDeadline": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "round",
+                    "ready",
+                    "evidenceDeadline"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
+                        "opinion_unavailable"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "bad_request",
+                        "validation_failed",
+                        "not_found",
+                        "internal",
+                        "rate_limited",
+                        "unauthenticated",
+                        "forbidden",
+                        "csrf_failed",
+                        "invalid_siwe_message",
+                        "siwe_domain_mismatch",
+                        "siwe_chain_mismatch",
+                        "siwe_expired",
+                        "nonce_invalid",
+                        "bad_signature",
+                        "invalid_terms",
+                        "terms_too_large",
+                        "terms_not_found",
+                        "offer_invalid",
+                        "offer_conflict",
+                        "offer_not_found",
+                        "offer_not_open",
+                        "wallet_not_deployed",
+                        "vault_paused",
+                        "evidence_not_found",
+                        "evidence_window_closed",
+                        "evidence_quota_exceeded",
+                        "evidence_rejected",
+                        "evidence_not_pending",
+                        "upload_expired",
+                        "hash_mismatch",
+                        "opinion_not_found",
+                        "appeal_not_open",
+                        "case_not_found",
+                        "evidence_window_not_open",
                         "opinion_unavailable"
                       ]
                     },

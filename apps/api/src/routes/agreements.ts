@@ -20,6 +20,7 @@ const AgreementSummary = z.object({
   amount: z.string(),
   deadline: z.number(),
   termsHash: z.string(),
+  title: z.string().nullable(),          // from the terms; null if we do not hold them
   state: State,
   stateAt: z.number(),
   clientPct: z.number().nullable(),
@@ -29,7 +30,10 @@ const AgreementSummary = z.object({
   createdTx: z.string(),
 });
 
-function summary(a: Agreement, role: Role) {
+type TermsDoc = Record<string, unknown>;
+const titleOf = (t: TermsDoc | null | undefined) => (typeof t?.title === 'string' ? t.title : null);
+
+function summary(a: Agreement, role: Role, title: string | null) {
   return {
     id: a.id.toString(),
     role,
@@ -38,6 +42,7 @@ function summary(a: Agreement, role: Role) {
     amount: a.amount.toString(),
     deadline: a.deadline,
     termsHash: a.termsHash,
+    title,
     state: a.state,
     stateAt: a.stateAt,
     clientPct: a.clientPct,
@@ -91,8 +96,11 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
       .limit(limit + 1);                                    // one extra row tells us if there is a next page
 
     const page = rows.slice(0, limit);
+    const docs = page.length === 0 ? [] : await db.select({ hash: terms.hash, canonical: terms.canonical }).from(terms)
+      .where(inArray(terms.hash, [...new Set(page.map((a) => a.termsHash))]));
+    const titles = new Map(docs.map((t) => [t.hash, titleOf(JSON.parse(t.canonical) as TermsDoc)]));
     return {
-      items: page.map((a) => summary(a, a.client === me ? 'client' : 'provider')),
+      items: page.map((a) => summary(a, a.client === me ? 'client' : 'provider', titles.get(a.termsHash) ?? null)),
       nextCursor: rows.length > limit ? encodeCursor(page[page.length - 1]!.id) : null,
     };
   });
@@ -155,9 +163,11 @@ export const agreementRoutes: FastifyPluginAsyncZod = async (app) => {
     // A file is evidence only once its hash is on chain from the same party.
     const onChain = new Map(commits.map((c) => [`${c.party}:${c.hash}`, c.tx]));
 
+    const doc = termsRow[0] ? (JSON.parse(termsRow[0].canonical) as TermsDoc) : null;
+
     return {
-      ...summary(agreement, role),
-      terms: termsRow[0] ? JSON.parse(termsRow[0].canonical) : null,
+      ...summary(agreement, role, titleOf(doc)),
+      terms: doc,
       rulings: rulings.map((r) => ({
         round: r.round, clientPct: r.clientPct, reasoningHash: r.reasoningHash, at: r.at, tx: r.tx,
         hasOpinion: haveOpinion.has(r.reasoningHash.toLowerCase()),

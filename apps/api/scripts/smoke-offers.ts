@@ -1,5 +1,6 @@
 // End-to-end: provider stores terms, signs an offer, client opens the link.
 // Run with the API up:  pnpm tsx --env-file=../../.env scripts/smoke-offers.ts
+import { serializeErc6492Signature } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { acceptDomain, acceptTypes } from '@repo/contracts';
 import { termsHash } from '@repo/shared';
@@ -34,6 +35,20 @@ const sign = (o: typeof offer, acct = providerAcct) => acct.signTypedData({
 
 const created = await p.call('POST', '/offers', { ...offer, signature: await sign(offer) });
 expect(created.status === 201 && created.json.status === 'open', 'offer stored');
+
+// A list for the two parties: without the signature, and nobody else sees it.
+const mine = await p.call('GET', '/offers');
+expect(mine.json.items.some((o: any) => o.id === created.json.id && o.role === 'provider' && o.title === myTerms.title && !('signature' in o)), 'provider lists the offer with its title, no signature');
+const c = client('client'); await c.login(clientAcct);
+expect((await c.call('GET', '/offers')).json.items.some((o: any) => o.id === created.json.id && o.role === 'client'), 'client lists the offer too');
+const x = client('stranger'); await x.login(privateKeyToAccount(generatePrivateKey()));
+expect((await x.call('GET', '/offers')).json.items.length === 0, 'a stranger lists nothing');
+
+// Smart wallet that is not deployed yet: the vault could not verify this signature, so the API must not store it.
+const undeployed = { ...offer, nonce: '41' };
+const wrapped = serializeErc6492Signature({ address: clientAcct.address, data: '0x', signature: await sign(undeployed) });
+const und = await p.call('POST', '/offers', { ...undeployed, signature: wrapped });
+expect(und.status === 422 && und.json.error === 'wallet_not_deployed', 'ERC-6492 signature refused');
 
 const dup = await p.call('POST', '/offers', { ...offer, signature: await sign(offer) });
 expect(dup.status === 409 && dup.json.error === 'offer_conflict', 'same nonce -> 409');

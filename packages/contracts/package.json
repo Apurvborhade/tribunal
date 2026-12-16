@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./ts/index.ts"
+    ".": "./ts/index.ts",
+    "./eip712": "./ts/eip712.ts"
   },
   "scripts": {
     "test:ts": "tsx --test ts/*.test.ts",

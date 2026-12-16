@@ -1,8 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, gt, or } from 'drizzle-orm';
 import { parseAbi } from 'viem';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { ulid } from 'ulid';
-import type { Address as Addr, Hex as HexT } from 'viem';
+import { isErc6492Signature, type Address as Addr, type Hex as HexT } from 'viem';
 import { z } from 'zod';
 import { env } from '@repo/config';
 import { UINT128_MAX, UINT48_MAX, acceptDomain, acceptTypes } from '@repo/contracts';
@@ -112,6 +112,11 @@ export const offerRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!t) throw new HttpError(422, ErrorCode.terms_not_found, 'Upload the terms with POST /terms first');
 
     // 3. Signature: exactly the typed data the vault will check in createAgreement.
+    // ERC-6492 wraps the signature of a smart wallet that is not deployed yet. verifyTypedData accepts it, but the
+    // vault (ERC-1271 only) does not: the client could never fund the offer. The wallet must be deployed first.
+    if (isErc6492Signature(b.signature as HexT)) {
+      throw new HttpError(422, ErrorCode.wallet_not_deployed, 'This smart wallet is not on chain yet. Send any transaction from it, then sign again.');
+    }
     const ok = await publicClient.verifyTypedData({
       address: provider,
       domain: acceptDomain(env.CHAIN_ID, env.ESCROW_VAULT_ADDRESS as Addr),
@@ -137,6 +142,42 @@ export const offerRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!row) throw new HttpError(409, ErrorCode.offer_conflict, 'You already used this nonce for another offer');
 
     return reply.code(201).send(view(row));
+  });
+
+  // ---------------------------------------------------------------- list mine (sent and received), still open
+  // Funded offers are agreements (GET /agreements); this is what has not become one yet.
+  app.get('/offers', {
+    preHandler: requireSession,
+    schema: {
+      description: 'Offers not funded yet that you sent or were sent, newest first (at most 100).',
+      response: {
+        200: z.object({
+          items: z.array(OfferView.omit({ signature: true, nonce: true }).extend({
+            role: z.enum(['client', 'provider']), title: z.string().nullable(),
+          })),
+        }),
+      },
+    },
+  }, async (req) => {
+    const me = req.session!.address;
+    const now = new Date();
+    const rows = await db.select({ offer: offers, canonical: terms.canonical }).from(offers)
+      .innerJoin(terms, eq(terms.hash, offers.termsHash))
+      .where(and(
+        // The sender also sees offers whose link has expired: the signature stays fundable until the
+        // deadline, so they must still be able to find and cancel them.
+        or(eq(offers.provider, me), and(eq(offers.client, me), gt(offers.expiresAt, now))),
+        eq(offers.status, 'open'), gt(offers.deadline, now),
+      ))
+      .orderBy(desc(offers.createdAt))
+      .limit(100);
+    return {
+      items: rows.map((r) => {
+        const { signature: _s, nonce: _n, ...rest } = view(r.offer);
+        const title = (JSON.parse(r.canonical) as { title?: unknown }).title;
+        return { ...rest, role: r.offer.provider === me ? ('provider' as const) : ('client' as const), title: typeof title === 'string' ? title : null };
+      }),
+    };
   });
 
   // ---------------------------------------------------------------- read (public by id)

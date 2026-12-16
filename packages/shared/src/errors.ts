@@ -29,6 +29,7 @@ export const ErrorCode = {
   offer_conflict: 'offer_conflict',       // (provider, nonce) already used
   offer_not_found: 'offer_not_found',
   offer_not_open: 'offer_not_open',       // cancel: already funded, cancelled or expired
+  wallet_not_deployed: 'wallet_not_deployed', // smart wallet signed before it exists on chain (ERC-6492)
   vault_paused: 'vault_paused',           // the owner paused new agreements
 
   // evidence

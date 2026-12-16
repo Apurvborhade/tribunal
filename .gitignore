@@ -62,3 +62,7 @@ apps/indexer/.ponder/
 
 # Local evidence blobs (encrypted) and other dev data
 .data/
+
+# Demo videos and local tool settings
+demo/
+.claude/

@@ -8,13 +8,19 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "check-types": "next typegen && tsc --noEmit"
+    "check-types": "next typegen && tsc --noEmit",
+    "test": "tsx --test lib/*.test.ts"
   },
   "dependencies": {
-    "@repo/ui": "workspace:*",
+    "@base-org/account": "2.6.0",
+    "@repo/contracts": "workspace:*",
+    "@repo/shared": "workspace:*",
+    "@tanstack/react-query": "5.108.7",
     "next": "16.3.8",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "viem": "2.58.13",
+    "wagmi": "3.7.12"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
@@ -23,6 +29,7 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
     "eslint": "10.9.1",
+    "tsx": "4.23.16",
     "typescript": "7.0.2"
   }
 }
