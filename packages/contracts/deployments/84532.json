@@ -1,0 +1,19 @@
+{
+  "chainId": 84532,
+  "startBlock": 72607779,
+  "vault": "0x5bca58ABB3d0226f9aaf6E1eE28807DDB5A0d51b",
+  "verdictExecutor": "0x98C18F6D8Cb924f572789653c415bFB9e14031Ec",
+  "appealCourt": "0x4abDe9db16B96126521D6e0f784F58c2f241bCE4",
+  "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "owner": "0xB146ea5a84Bfc52A44d35F3334BE7A40B5900f36",
+  "treasury": "0xB146ea5a84Bfc52A44d35F3334BE7A40B5900f36",
+  "signer": "0xA8ce040F898d4c34030c18C4Ea31292c455E9dD6",
+  "maxEscrow": "1000000000",
+  "maxTotal": "100000000000",
+  "feeBps": 20,
+  "txs": {
+    "vault": "0xf8c0e31f3eada0cd1508fdd625501c153e7b00f6cf68d5b712893f035b639e3a",
+    "verdictExecutor": "0x2187d9d43a323dc3bb5dcbb5042f6dcef218ae3ad0f5a72e775f96f8ef45434e",
+    "appealCourt": "0xf60b40816e4cbaa7086b15e016441be1ef6f40f0b718f0b5ddda34068cb6dec3"
+  }
+}

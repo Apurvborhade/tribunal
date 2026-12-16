@@ -80,6 +80,11 @@ export RPC_URL=http://localhost:8545 ESCROW_VAULT_ADDRESS=0xCf7Ed3AccA5a467e9e70
 npx tsx scripts/e2e-agreements.ts && npx tsx scripts/e2e-evidence.ts && npx tsx scripts/e2e-feed.ts && npx tsx scripts/e2e-opinions.ts
 ```
 
+If `docker exec` and the apps seem to see different data, a second Postgres (e.g. Homebrew's) is also on port 5432:
+check with `lsof -nP -iTCP:5432 -sTCP:LISTEN`. `localhost` reaches that one, not the container.
+
+For Base Sepolia see [packages/contracts/DEPLOY.md](../../../packages/contracts/DEPLOY.md).
+
 Afterwards, drop the local chain data (and the feed position that points into it) before indexing a real network:
 `docker exec drizzle-postgres psql -U postgres -c 'DROP SCHEMA chain CASCADE' -c 'DELETE FROM app.feed_cursor'`.
 

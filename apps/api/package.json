@@ -9,7 +9,9 @@
     "check-types": "tsc --noEmit",
     "openapi": "tsx scripts/export-openapi.ts",
     "e2e": "tsx --env-file=../../.env scripts/smoke-auth.ts && tsx --env-file=../../.env scripts/smoke-offers.ts && tsx --env-file=../../.env scripts/e2e-agreements.ts && tsx --env-file=../../.env scripts/e2e-evidence.ts && tsx --env-file=../../.env scripts/e2e-feed.ts && tsx --env-file=../../.env scripts/e2e-opinions.ts",
-    "e2e:cases": "tsx --env-file=../../.env scripts/e2e-cases.ts"
+    "e2e:cases": "tsx --env-file=../../.env scripts/e2e-cases.ts",
+    "testnet:wallets": "tsx --env-file=../../.env scripts/testnet-smoke.ts wallets",
+    "testnet:smoke": "tsx --env-file=../../.env scripts/testnet-smoke.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
